@@ -1763,8 +1763,9 @@
   function presetCardHtml(i) {
     var p = PRESETS[i];
     if (!p) return '';
+    var photo = p.photo || (typeof HOUSE_PHOTOS !== 'undefined' && HOUSE_PHOTOS[p.name]) || '';
     return '<button type="button" class="preset" data-preset="' + i + '">' +
-      (p.photo ? '<span class="p-photo"><img src="' + esc(p.photo) + '" alt="'
+      (photo ? '<span class="p-photo"><img src="' + esc(photo) + '" alt="'
         + esc(p.name + ' AI 示意图') + '" loading="lazy" decoding="async">'
         + '<i class="p-ai" title="AI 示意图">AI</i></span>' : '') +
       '<span class="p-name">' + esc(p.name) + '</span>' +

@@ -14,6 +14,13 @@ desktop.ini
 
 # 1024 原始 AI 图只留本地母版，不进仓库；只提交 800/400 WebP
 assets/cocktails-ai/source/
+assets/cocktails-ai/house-source/
 
 # 用户放进来参考的书（版权文件，不入库）
 (书-中文)*.pdf
+
+# 社媒素材原图留在本地，需要时再压成 WebP / 选几张提交
+marketing/
+
+# 豆包执行过程的临时状态文件
+assets/cocktails-ai/stage-status*.md

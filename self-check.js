@@ -63,6 +63,7 @@ const src = fs.readFileSync(path.join(dir, 'data.js'), 'utf8') + '\n' +
             + ' global.__IBA = IBA_RECIPES;'
             + ' global.__PHOTOS = COCKTAIL_PHOTOS;'
             + ' global.__OPT = OPTIONAL_ING; global.__HOUSE = HOUSE_PRESETS;'
+            + ' global.__HPHOTOS = HOUSE_PHOTOS;'
             + ' global.__MOCK = MOCKTAIL_PRESETS;'
             + ' global.__MAP = REF_PRESET_MAP; global.__SWAP = SWAP_NOTE;'
             + ' global.__ORIGIN = ORIGIN; global.__PICKLINE = PICK_LINE;';
@@ -3518,6 +3519,23 @@ console.log('\n--- 书本无酒精 ---');
   console.log('  ' + (okLoad ? '✅' : '❌') + ' 点无酒精卡片能装进杯子（冷萃 45 / 汤力 140）');
   if (!okLoad) bad('无酒精', '点无酒精卡片没有正确装杯');
   B.menu.setTab('classic'); B.load([]); B.page.set('bar');
+})();
+
+/* ---- 住处特调 AI 图 ---- */
+console.log('\n--- 住处特调图 ---');
+(function () {
+  const names = global.__HOUSE;
+  const map = global.__HPHOTOS;
+  const bad = names.filter(function (n) { return !map[n] || !fs.existsSync(path.join(dir, map[n])); });
+  B.page.set('menu'); B.menu.setTab('house');
+  const cards = els.menuList.innerHTML || '';
+  const ok = !bad.length && names.length === 11
+    && (cards.match(/data-preset/g) || []).length === 11
+    && cards.indexOf('p-photo') >= 0
+    && cards.indexOf('house-whisky-highball.webp') >= 0;
+  console.log('  ' + (ok ? '✅' : '❌') + ' 11 张住处特调图都在卡片上（缺：' + (bad.join('、') || '无') + '）');
+  if (!ok) bad('住处图', '住处特调图片没有全部接上');
+  B.menu.setTab('classic'); B.page.set('bar');
 })();
 
 /* ---- 酒单 AI 示意图 ---- */

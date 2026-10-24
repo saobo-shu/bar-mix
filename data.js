@@ -1532,6 +1532,21 @@ var SCORING_SCHEMES = [
 var HOUSE_PRESETS = ['威士忌高球', '维他柠檬茶微醺', '威士忌乌龙', '姜味骡子', '热托蒂',
   '威士忌可乐', '浓缩柠檬高球', '金汤力', '养乐多烧酒', '可尔必思沙瓦', '芒果朗姆'];
 
+/* 住处特调的 AI 图：卡片缩略图。完整原图/清单见 assets/cocktails-ai/house-images.json */
+var HOUSE_PHOTOS = {
+  '威士忌高球': 'assets/cocktails-ai/thumb/house-whisky-highball.webp',
+  '维他柠檬茶微醺': 'assets/cocktails-ai/thumb/house-vita-lemon.webp',
+  '威士忌乌龙': 'assets/cocktails-ai/thumb/house-whisky-oolong.webp',
+  '姜味骡子': 'assets/cocktails-ai/thumb/house-ginger-mule.webp',
+  '热托蒂': 'assets/cocktails-ai/thumb/house-hot-toddy.webp',
+  '威士忌可乐': 'assets/cocktails-ai/thumb/house-whisky-cola.webp',
+  '浓缩柠檬高球': 'assets/cocktails-ai/thumb/house-concentrated-lemon-highball.webp',
+  '金汤力': 'assets/cocktails-ai/thumb/house-gin-tonic.webp',
+  '养乐多烧酒': 'assets/cocktails-ai/thumb/house-yakult-soju.webp',
+  '可尔必思沙瓦': 'assets/cocktails-ai/thumb/house-calpis-sour.webp',
+  '芒果朗姆': 'assets/cocktails-ai/thumb/house-mango-rum.webp'
+};
+
 /* 书里筛出来的 5 杯无酒精：材料少、国内能买到，单独进「无酒精」栏。
    完整 75 道里大部分要无酒精烈酒/接骨木花汤力/自制灌木糖浆，先不收。 */
 var MOCKTAIL_PRESETS = ['浓缩咖啡汤力', '蓝莓薄荷沁饮', '百香果菠萝气泡',
