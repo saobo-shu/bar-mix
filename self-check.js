@@ -3573,6 +3573,48 @@ console.log('\n--- 酒单 AI 示意图 ---');
   B.menu.reset(); B.page.set('bar');
 })();
 
+console.log('\n--- 经典配方的建议边界 ---');
+(function () {
+  const marker = '保留了经典配方的材料组成';
+  const unwanted = /只有两样东西|香气还差一层|口感太厚|补 5-10ml 柠檬|补 5ml 柠檬|加 15ml 鲜柠檬|补一点气泡|加点气泡水|再补 5ml 味美思/;
+  const advice = () => B.advise(B.analyze()).map(x => x.text).join('\n');
+  B.state.abv = {}; B.state.temps = {}; B.state.have = {};
+  let checked = 0;
+  for (const name of Object.values(global.__MAP)) {
+    const index = global.__PRESETS.findIndex(p => p.name === name);
+    if (index < 0) { bad('经典建议', '找不到预设 ' + name); continue; }
+    B.preset(index);
+    let text = advice();
+    if (!text.includes(marker) || unwanted.test(text)) bad('经典建议', name + ' 仍被要求补料：' + text);
+    // 比例变化、配方名清空后仍须保护；不靠名字给经典开后门。
+    const id = B.state.cup.keys().next().value;
+    B.state.cup.set(id, B.state.cup.get(id) * 1.1);
+    B.state.recipeName = '';
+    if (!advice().includes(marker) || unwanted.test(advice())) bad('经典建议', name + ' 微调比例后失去保护');
+    checked++;
+  }
+  // 覆盖参考本入口（包括没有本站预设的皇家基尔）。
+  for (const name of ['教父', '古典鸡尾酒', '皇家基尔']) {
+    const index = global.__REF.findIndex(r => r.zh === name);
+    if (index < 0) { bad('经典建议', '找不到参考配方 ' + name); continue; }
+    B.have.load(index);
+    if (!advice().includes(marker) || unwanted.test(advice())) bad('经典建议', name + ' 参考本入口未受保护');
+  }
+  B.preset(global.__PRESETS.findIndex(p => p.name === '教父'));
+  B.state.cup.set('yakult', 30);
+  if (advice().includes(marker)) bad('经典建议', '教父加入养乐多后仍被当作经典组成');
+  B.load([['bourbon', 45], ['yakult', 30]]);
+  B.state.recipeName = '教父';
+  if (advice().includes(marker)) bad('经典建议', '仅改名字就能冒充经典');
+  B.preset(global.__PRESETS.findIndex(p => p.name === '教父'));
+  B.state.cup.forEach((amt, id) => B.state.cup.set(id, amt * 10));
+  if (!advice().includes('装不进')) bad('经典建议', '经典保护吞掉了容量警告');
+  B.preset(global.__PRESETS.findIndex(p => p.name === '自由古巴'));
+  B.state.method = 'shake';
+  if (!B.advise(B.analyze())[0].text.includes('不能进摇壶')) bad('经典建议', '经典保护吞掉了气泡摇和警告');
+  console.log('  已检查 ' + checked + ' 款经典预设、比例微调、参考本、变奏及实际操作警告');
+})();
+
 console.log('\n================ 自检结果 ================');
 if (PROBLEMS.length) {
   console.log('❌ ' + PROBLEMS.length + ' 项没通过：');

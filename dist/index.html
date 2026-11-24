@@ -7437,6 +7437,35 @@ var qrcode = function() {
   /* ---------------------------------------------------------
      建议
      --------------------------------------------------------- */
+  /* 按材料组成识别经典，不依赖会在编辑后清掉的配方名。
+     比例可以按口味调整；添料/缺料后不再套用经典边界。
+     只缓存材料集合，温度、比例、杯型都不影响这项判断。 */
+  var classicCompositionCache;
+  function hasClassicComposition() {
+    var ids = Array.from(state.cup.keys()).filter(function (id) { return state.cup.get(id) > 0; }).sort();
+    if (ids.length < 2) return false;
+    if (!classicCompositionCache) classicCompositionCache = Object.create(null);
+    var key = ids.join('|');
+    if (Object.prototype.hasOwnProperty.call(classicCompositionCache, key)) return classicCompositionCache[key];
+    var matched = PRESETS.some(function (p) {
+      if (!Object.keys(REF_PRESET_MAP).some(function (name) { return REF_PRESET_MAP[name] === p.name; })) return false;
+      var types = p.items.map(function (it) { return typeOf(it[0]); });
+      return ids.length === p.items.length
+        && ids.every(function (id) { return types.indexOf(typeOf(id)) >= 0; })
+        && types.every(function (type) { return ids.some(function (id) { return typeOf(id) === type; }); });
+    }) || REF_RECIPES.some(function (r) {
+      var covered = {};
+      var complete = r.needs.every(function (nd) {
+        var hit = needStatusWith(nd.need, ids);
+        hit.hits.forEach(function (id) { covered[id] = true; });
+        return nd.need.optional || hit.ok;
+      });
+      return complete && ids.every(function (id) { return covered[id]; });
+    });
+    classicCompositionCache[key] = matched;
+    return matched;
+  }
+
   function advise(a) {
     /* 一律用浓度（每 120ml）判断，而不是绝对量——
        不然把同一杯酒整体放大，建议也会跟着变。 */
@@ -7450,6 +7479,7 @@ var qrcode = function() {
     var r = cw > 0 ? f.sugar / cw : 99;
     var spiritForward = a.nNonIce <= 2 && a.abv > 24;
     var longDrink = f.fizz > 3;
+    var classic = hasClassicComposition();
 
     function add(p, tone, text) { out.push({ p: p, tone: tone, text: text }); }
 
@@ -7533,7 +7563,7 @@ var qrcode = function() {
         + '「搅拌 Stir」或「摇和 Shake」，酒才会是冰的。');
 
     /* 双料不看甜酸——它的尺子是"酒 : 辅料"，甜酸建议会把人带偏（曼哈顿减味美思反而降分） */
-    if (famNow.id === 'duo' && a.modMl > 0 && a.baseMl > 0) {
+    if (!classic && famNow.id === 'duo' && a.modMl > 0 && a.baseMl > 0) {
       var dr = a.baseMl / a.modMl;
       if (dr < 0.45)
         add(90, 'warn', '利口酒 / 味美思已经比酒还多（大约 1 : ' + (1 / dr).toFixed(1)
@@ -7543,7 +7573,7 @@ var qrcode = function() {
           + ' : 1）。再补 5ml 味美思 / 利口酒，骨架会更完整；现在更像"洗杯"。');
     }
 
-    if (famNow.id !== 'duo' && f.sugar >= 4.5 && cw < 2.5) {
+    if (!classic && famNow.id !== 'duo' && f.sugar >= 4.5 && cw < 2.5) {
       if (spiritForward)
         add(94, 'warn', '糖不低，又没有东西压住它。2 滴安高天娜苦精（或者一条橙皮）就能把甜味变成「有层次的甜」，比加酸更适合这杯。');
       else if (a.dairyFat)
@@ -7553,7 +7583,7 @@ var qrcode = function() {
         add(94, 'warn', '太甜了，缺一个「刹车」。加 15ml 鲜柠檬汁，或者 2 滴安高天娜苦精。');
     }
 
-    if (famNow.id !== 'duo' && cw >= 2.5 && f.sugar >= 3.5 && r > (a.abv > 25 ? 1.9 : 1.75)) {
+    if (!classic && famNow.id !== 'duo' && cw >= 2.5 && f.sugar >= 3.5 && r > (a.abv > 25 ? 1.9 : 1.75)) {
       if (a.dairyFat && !a.hasJuice)
         add(92, 'warn', '甜度偏高（甜:酸大约 ' + r.toFixed(1) + ':1），但这杯里有奶，补酸会结块。把甜的那一味减 5ml 最安全。');
       else if (!a.hasSweetAdd)
@@ -7563,7 +7593,7 @@ var qrcode = function() {
         add(92, 'warn', '甜酸比偏甜（大约 ' + r.toFixed(1) + ' : 1）。把糖浆减 5ml，或者补 5-10ml 柠檬 / 青柠汁。');
     }
 
-    if (famNow.id !== 'duo' && f.sugar >= 3.5 && cw >= 2.5 && r < 0.7)
+    if (!classic && famNow.id !== 'duo' && f.sugar >= 3.5 && cw >= 2.5 && r < 0.7)
       add(92, 'warn', '偏酸，有点冲。加 5ml 糖浆或蜂蜜——酸和糖一起进去，反而会显得更圆而不是更甜。');
 
     var band = tasteBand(a.taste);
@@ -7583,7 +7613,7 @@ var qrcode = function() {
       add(90, 'warn', '这杯只有 ' + a.abv.toFixed(1) + '%，低于你设的「' + band.name + '」区间（'
         + band.lo + '-' + band.hi + '%），喝起来更像饮料。基酒加一点，或者去材料面板把口味改成「清淡」。');
 
-    if (f.bitter < 2 && f.spice < 3 && a.nItems >= 2)
+    if (!classic && f.bitter < 2 && f.spice < 3 && a.nItems >= 2)
       add(84, 'tip', '香气还差一层。加一条橙皮（在杯口上方拧一下喷出皮油）或者 2 滴苦精——这是投入最小、提升最明显的一步。');
 
     /* 杯型和浓度明显不搭：不扣分了（见 SCORING.md），但该说一句。
@@ -7596,7 +7626,7 @@ var qrcode = function() {
         + '%，你这杯 ' + a.abv.toFixed(1) + '%。不是错——家里就这一只杯子照样能喝，'
         + '只是想让它更像该有的样子，换个杯型更对。（杯子不再影响打分，只提醒。）');
 
-    if (f.body > 15 && f.acid < 3 && !a.hasFizzIng) {
+    if (!classic && f.body > 15 && f.acid < 3 && !a.hasFizzIng) {
       if (a.isHot)
         add(80, 'warn', '口感很厚，喝两口容易腻。奶和咖啡的比例可以再轻一点，旁边配杯苏打水清口。');
       else if (a.hasDairy)
@@ -7608,10 +7638,10 @@ var qrcode = function() {
     if (f.fizz >= 10 && a.abv >= 7 && a.abv <= 14)
       add(78, 'ok', '结构很正：气泡、稀释、酒精度都在标准高球的区间里，搅的时候轻一点就行。');
 
-    if (a.juiceMl > 5 && f.acid < 3 && a.nItems >= 2)
+    if (!classic && a.juiceMl > 5 && f.acid < 3 && a.nItems >= 2)
       add(76, 'tip', '果汁的甜很容易被误判成「好喝」。挤 5ml 柠檬汁进去，果味会立刻亮起来。');
 
-    if (a.liquid > 0 && a.liquid < 70 && (longDrink || a.abv < 15) && a.nItems >= 2)
+    if (!classic && a.liquid > 0 && a.liquid < 70 && (longDrink || a.abv < 15) && a.nItems >= 2)
       add(74, 'warn', '杯子里只有 ' + Math.round(a.liquid) + 'ml，量太少了。补冰和气泡水，让总液量到 120ml 左右才够喝。');
 
     var gsel = glassOf(state.glass);
@@ -7628,7 +7658,7 @@ var qrcode = function() {
     if (a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
       add(88, 'warn', '这杯的「糖 + 酸」总量是 ' + (a.fd.sugar + a.fd.acid).toFixed(0)
         + '，已经超过全部 44 个经典配方的上限（41）——比例可能是对的，但整体太浓，喝起来又齁又刺激。'
-        + '把糖浆和果汁都减一点，或者多补些气泡水/冰把它拉开。');
+        + (classic ? '可以在原有材料内调整比例，不必加入新的材料。' : '把糖浆和果汁都减一点，或者多补些气泡水/冰把它拉开。'));
 
     state.cup.forEach(function (amt, id) {
       var g = BY_ID[id];
@@ -7638,8 +7668,11 @@ var qrcode = function() {
         + '减到 ' + Math.round(g.doseMax * 0.6) + 'ml 左右，或者先按 1:4 兑好水再当柠檬汁用。');
     });
 
-    if (a.nItems === 2 && a.nNonIce === 2)
+    if (!classic && a.nItems === 2 && a.nNonIce === 2)
       add(70, 'tip', '只有两样东西。再加一条苦精或一点酸，复杂度会跳一个档。');
+
+    if (classic)
+      add(85, 'tip', '这杯保留了经典配方的材料组成，无需为了增加层次补酸、补气泡或凑材料。先尝一口；如果符合你的口味，就无需调整；想微调时，只调整原有材料的比例。');
 
     if (a.abv >= 10 && a.abv <= 22 && a.hasIce && f.bitter > 2 && f.acid > 4)
       add(66, 'ok', '酸甜、苦味、稀释都有了，闻起来应该相当不错。');
