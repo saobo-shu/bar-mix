@@ -7013,14 +7013,31 @@ var qrcode = function() {
   /* 高球的平衡不是"甜:酸"，是"酒体 : 稀释物"。
      1:1.7 ~ 1:5 之间满分；酒太多（马天尼只加一点苏打）或太淡都会掉。
      螺丝刀（酒 50 : 果汁 100）也是这把尺子——它是长饮，不是酸酒。 */
+  var BALANCE_RANGE = { highball: [0.2, 0.6], sour: [0.68, 1.05], duo: [0.45, 8], estimate: [0.8, 1.9] };
+  /* 评分、建议和分项说明共用一把尺子；估值不是实测。 */
+  function balanceModel(a) {
+    var fam = familyOf(a).id, mode = 'estimate', ratio;
+    if (a.neatPour) mode = 'neat';
+    else if (['highball', 'long', 'rickey', 'mule'].indexOf(fam) >= 0) mode = 'highball';
+    else if (fam === 'duo') mode = 'duo';
+    else if ((fam === 'sour' || fam === 'fizz' || (fam === 'mocktail' && a.hasSourAdd && a.hasSweetAdd))
+        && a.ta > 1 && a.chemCoverage >= 0.85) mode = 'sour';
+    if (mode === 'highball') ratio = (a.baseMl + a.modMl) / (a.mixerMl + a.juiceMl + a.sourMl + a.sweetMl);
+    else if (mode === 'duo') ratio = a.baseMl / a.modMl;
+    else if (mode === 'sour') ratio = a.brix / a.ta;
+    else ratio = a.fd.sugar / (a.fd.acid + 0.4 * a.fd.bitter);
+    var range = BALANCE_RANGE[mode];
+    return { mode: mode, ratio: ratio, range: range,
+      direction: range ? (ratio < range[0] ? 'low' : (ratio > range[1] ? 'high' : 'ok')) : 'ok' };
+  }
   function highballBalance(a) {
     var sp = a.baseMl + a.modMl;
     var mix = a.mixerMl + a.juiceMl + a.sourMl + a.sweetMl;
     if (sp <= 0 || mix <= 0) return 70;
     var r = sp / mix;
-    if (r >= 0.2 && r <= 0.6) return 100;
-    if (r < 0.2) return interp(r / 0.2, [[0, 45], [0.5, 75], [0.8, 93], [1, 100]]);
-    return interp((r - 0.6) / 0.6, [[0, 100], [0.25, 82], [0.55, 64], [1, 48]]);
+    if (r >= BALANCE_RANGE.highball[0] && r <= BALANCE_RANGE.highball[1]) return 100;
+    if (r < BALANCE_RANGE.highball[0]) return interp(r / BALANCE_RANGE.highball[0], [[0, 45], [0.5, 75], [0.8, 93], [1, 100]]);
+    return interp((r - BALANCE_RANGE.highball[1]) / BALANCE_RANGE.highball[1], [[0, 100], [0.25, 82], [0.55, 64], [1, 48]]);
   }
 
   /* 酸类 / 菲士的平衡：用 Brix/TA（果汁行业的成熟判据），不再用 0-10 的主观刻度。
@@ -7030,9 +7047,9 @@ var qrcode = function() {
   function sourBalance(a) {
     if (!(a.ta > 1 && a.chemCoverage >= 0.85)) return null;
     var r = a.brix / a.ta;
-    if (r >= 0.68 && r <= 1.05) return 100;
-    if (r < 0.68) return interp(r / 0.68, [[0, 35], [0.5, 70], [0.8, 90], [1, 100]]);
-    return interp((r - 1.05) / 1.95, [[0, 100], [0.3, 85], [0.6, 70], [1, 55]]);
+    if (r >= BALANCE_RANGE.sour[0] && r <= BALANCE_RANGE.sour[1]) return 100;
+    if (r < BALANCE_RANGE.sour[0]) return interp(r / BALANCE_RANGE.sour[0], [[0, 35], [0.5, 70], [0.8, 90], [1, 100]]);
+    return interp((r - BALANCE_RANGE.sour[1]) / 1.95, [[0, 100], [0.3, 85], [0.6, 70], [1, 55]]);
   }
 
   /* 双料的平衡：不是甜酸，是"酒 : 加强酒/利口酒"，外加稀释度。
@@ -7042,8 +7059,8 @@ var qrcode = function() {
     var sp = a.baseMl, mod = a.modMl;
     if (sp <= 0 || mod <= 0) return 85;
     var r = sp / mod, s = 100;
-    if (r < 0.45) s = interp(r / 0.45, [[0, 40], [0.5, 72], [0.8, 90], [1, 100]]);
-    else if (r > 8) s = interp((r - 8) / 8, [[0, 100], [0.5, 82], [1, 58]]);
+    if (r < BALANCE_RANGE.duo[0]) s = interp(r / BALANCE_RANGE.duo[0], [[0, 40], [0.5, 72], [0.8, 90], [1, 100]]);
+    else if (r > BALANCE_RANGE.duo[1]) s = interp((r - BALANCE_RANGE.duo[1]) / BALANCE_RANGE.duo[1], [[0, 100], [0.5, 82], [1, 58]]);
     /* 稀释度：水占最终体积超过 35% 开始扣，最多扣 18 分 */
     var waterShare = a.finalVol > 0 ? (a.finalVol - a.liquid) / a.finalVol : 0;
     if (waterShare > 0.35) s -= Math.min(18, (waterShare - 0.35) * 120);
@@ -7059,27 +7076,14 @@ var qrcode = function() {
        反而比占边白标低分）。纯饮该看的是香气层次和厚度。 */
     if (a.neatPour) return neatBalance(a);
     /* 高球 / 长饮换尺子：量的是"酒体 : 稀释物"，不是甜酸比 */
-    var fam = familyOf(a);
-    if (fam.id === 'highball' || fam.id === 'long'
-        || fam.id === 'rickey' || fam.id === 'mule') return highballBalance(a);
-    if (fam.id === 'duo') return duoBalance(a);
+    var model = balanceModel(a);
+    if (model.mode === 'highball') return highballBalance(a);
+    if (model.mode === 'duo') return duoBalance(a);
     var load = S + A;
     var over = Math.max(0, load - 42);
     var cap = clamp(1 - over / 22, 0.35, 1);
-    /* 无酒精：没有"酒体 : 稀释物"这回事。有酸有甜就按 Brix/TA 的酸酒尺，
-       否则按甜 : 酸；都不看基酒。 */
-    if (fam.id === 'mocktail') {
-      if (a.hasSourAdd && a.hasSweetAdd) {
-        var mb = sourBalance(a);
-        if (mb !== null) return mb * cap;
-      }
-      return balanceRatio(S, A, cw) * cap;
-    }
-    /* 酸类 / 菲士：有物量数据就用 Brix/TA；没有就退回估值 */
-    if (fam.id === 'sour' || fam.id === 'fizz') {
-      var sb = sourBalance(a);
-      if (sb !== null) return sb * cap;
-    }
+    /* 酸类 / 菲士，以及有酸有甜的无酒精：数据够就按糖酸尺，否则退回估值。 */
+    if (model.mode === 'sour') return sourBalance(a) * cap;
     /* 先算"比例"分，再乘一个"浓度"系数。
        比例对不代表能喝：一杯 45ml 波本 + 15ml 糖浆 + 65ml 浓缩柠檬汁，
        甜酸比恰好落进理想区间，但「糖+酸」总量 45 是全部经典配方的上限（41）之外——
@@ -7125,9 +7129,9 @@ var qrcode = function() {
     var sweetOnly = clamp(92 - Math.max(0, S - 13) * 1.6, 32, 94);
     var acidOnly = clamp(90 - Math.max(0, A - 2.5) * 5, 28, 90);
     var r = cw > 0 ? S / cw : 99;
-    var both = (r >= 0.8 && r <= 1.9) ? 100
-      : (r > 1.9 ? clamp(100 - (r - 1.9) * 30, 30, 100)
-                 : clamp(100 - (0.8 - r) * 95, 30, 100));
+    var both = (r >= BALANCE_RANGE.estimate[0] && r <= BALANCE_RANGE.estimate[1]) ? 100
+      : (r > BALANCE_RANGE.estimate[1] ? clamp(100 - (r - BALANCE_RANGE.estimate[1]) * 30, 30, 100)
+                 : clamp(100 - (BALANCE_RANGE.estimate[0] - r) * 95, 30, 100));
     /* 四个权重从 (1-wS)(1-wA) 展开，和恒为 1 */
     var wDry = (1 - wS) * (1 - wA);
     var wSweet = wS * (1 - wA);
@@ -7475,9 +7479,9 @@ var qrcode = function() {
       p: 100, tone: 'tip',
       text: '杯子里只有「' + a.singleName + '」。它本身是材料，不是调酒——加一份基酒（威士忌、朗姆、伏特加、金酒都行）、一点酸（柠檬或青柠），再加冰，就是一杯完整的酒。'
     }];
-    var cw = f.acid + 0.4 * f.bitter;
-    var r = cw > 0 ? f.sugar / cw : 99;
-    var spiritForward = a.nNonIce <= 2 && a.abv > 24;
+    var balance = balanceModel(a);
+    // 分项在界面显示整数；接近满分的小偏差不写成失衡警告。
+    var balanceNeedsAttention = Math.round(scoreBalance(a)) < 100;
     var longDrink = f.fizz > 3;
     var classic = hasClassicComposition();
 
@@ -7563,38 +7567,32 @@ var qrcode = function() {
         + '「搅拌 Stir」或「摇和 Shake」，酒才会是冰的。');
 
     /* 双料不看甜酸——它的尺子是"酒 : 辅料"，甜酸建议会把人带偏（曼哈顿减味美思反而降分） */
-    if (!classic && famNow.id === 'duo' && a.modMl > 0 && a.baseMl > 0) {
+    if (!classic && balanceNeedsAttention && balance.mode === 'duo' && a.modMl > 0 && a.baseMl > 0) {
       var dr = a.baseMl / a.modMl;
-      if (dr < 0.45)
+      if (balance.direction === 'low')
         add(90, 'warn', '利口酒 / 味美思已经比酒还多（大约 1 : ' + (1 / dr).toFixed(1)
           + '）。双料一般是酒当主角——补 10ml 基酒，或者把辅料减 5ml。');
-      else if (dr > 8)
+      else if (balance.direction === 'high')
         add(84, 'tip', '辅料只有一点点（酒 : 辅料 ≈ ' + dr.toFixed(0)
           + ' : 1）。再补 5ml 味美思 / 利口酒，骨架会更完整；现在更像"洗杯"。');
     }
 
-    if (!classic && famNow.id !== 'duo' && f.sugar >= 4.5 && cw < 2.5) {
-      if (spiritForward)
-        add(94, 'warn', '糖不低，又没有东西压住它。2 滴安高天娜苦精（或者一条橙皮）就能把甜味变成「有层次的甜」，比加酸更适合这杯。');
-      else if (a.dairyFat)
-        /* 有奶或椰浆时直接加酸会结块——这条以前没挡，照做会毁掉整杯 */
-        add(94, 'warn', '太甜了，但这杯有奶 / 椰浆——直接加酸会结块。把甜的那一味减 5ml，或者加 2 滴苦精压一下。');
-      else
-        add(94, 'warn', '太甜了，缺一个「刹车」。加 15ml 鲜柠檬汁，或者 2 滴安高天娜苦精。');
-    }
+    if (!classic && balanceNeedsAttention && balance.mode === 'highball' && balance.direction !== 'ok')
+      add(92, 'tip', balance.direction === 'high'
+        ? '按高球 / 长饮的平衡参考，酒体比例偏多。若想清爽一些，可以减少原有酒类的比例。'
+        : '按高球 / 长饮的平衡参考，稀释物比例偏多。若想酒味明显些，可以减少原有饮料的比例。');
 
-    if (!classic && famNow.id !== 'duo' && cw >= 2.5 && f.sugar >= 3.5 && r > (a.abv > 25 ? 1.9 : 1.75)) {
-      if (a.dairyFat && !a.hasJuice)
-        add(92, 'warn', '甜度偏高（甜:酸大约 ' + r.toFixed(1) + ':1），但这杯里有奶，补酸会结块。把甜的那一味减 5ml 最安全。');
-      else if (!a.hasSweetAdd)
-        /* 没加糖浆的酒（曼哈顿、尼格罗尼）：甜来自味美思/利口酒，别让用户去找糖浆 */
-        add(92, 'warn', '甜酸比偏甜（大约 ' + r.toFixed(1) + ' : 1）。这杯没加糖浆，甜来自利口酒 / 味美思——把那一味减 5ml，或者补 5ml 柠檬 / 青柠汁。');
-      else
-        add(92, 'warn', '甜酸比偏甜（大约 ' + r.toFixed(1) + ' : 1）。把糖浆减 5ml，或者补 5-10ml 柠檬 / 青柠汁。');
+    if (!classic && balanceNeedsAttention && (balance.mode === 'sour' || balance.mode === 'estimate')) {
+      // 估值的低信号段按评分中的甜/酸单项判断，不硬套甜酸比。
+      var sweetHigh = balance.mode === 'sour' ? balance.direction === 'high'
+        : (f.acid >= 2.5 && f.sugar >= 2.5 ? balance.direction === 'high' : f.acid < 2.5 && f.sugar > 13);
+      var acidHigh = balance.mode === 'sour' ? balance.direction === 'low'
+        : (f.acid >= 2.5 && f.sugar >= 2.5 ? balance.direction === 'low' : f.sugar < 2.5 && f.acid > 2.5);
+      var basis = balance.mode === 'sour' ? '按糖酸数据和酸类参考' : '按现有风味估值';
+      if (sweetHigh) add(92, 'tip', basis + '，这杯可能偏甜。若尝起来也偏甜，可以小幅降低原有甜味材料的比例。'
+        + (a.dairyFat ? '这杯含奶类，补酸可能结块，不建议直接补酸。' : ''));
+      else if (acidHigh) add(92, 'tip', basis + '，这杯可能偏酸。若尝起来也偏酸，可以小幅降低原有酸味材料的比例。');
     }
-
-    if (!classic && famNow.id !== 'duo' && f.sugar >= 3.5 && cw >= 2.5 && r < 0.7)
-      add(92, 'warn', '偏酸，有点冲。加 5ml 糖浆或蜂蜜——酸和糖一起进去，反而会显得更圆而不是更甜。');
 
     var band = tasteBand(a.taste);
     if (a.hasBase && a.abv > band.hi) {
@@ -7655,7 +7653,8 @@ var qrcode = function() {
 
     /* 浓缩液倒多了要拦一下：这类东西按"汁"的量倒会又酸又甜到发苦 */
     /* 糖 + 酸 的总量超过所有经典配方的上限：不是比例问题，是整体太浓 */
-    if (a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
+    if ((balance.mode === 'sour' || balance.mode === 'estimate')
+        && balanceNeedsAttention && a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
       add(88, 'warn', '这杯的「糖 + 酸」总量是 ' + (a.fd.sugar + a.fd.acid).toFixed(0)
         + '，已经超过全部 44 个经典配方的上限（41）——比例可能是对的，但整体太浓，喝起来又齁又刺激。'
         + (classic ? '可以在原有材料内调整比例，不必加入新的材料。' : '把糖浆和果汁都减一点，或者多补些气泡水/冰把它拉开。'));
@@ -8031,12 +8030,16 @@ var qrcode = function() {
     /* 光给一个分数看不出来为什么，所以每一项下面都标出它的依据。
        用户看不懂 Brix/TA，所以这里只说“甜 : 酸”和“参考区间”；
        Brix/TA 仍留在数据和文档里，不再端到用户面前。 */
+    var balanceInfo = balanceModel(a);
+    var balanceEdge = Math.round(sc.balance) === 100 && balanceInfo.direction !== 'ok';
     var cwd = a.fd.acid + 0.4 * a.fd.bitter;
     var ratio = cwd > 0.5 ? a.fd.sugar / cwd : 0;
     var load = a.fd.sugar + a.fd.acid;
     var ratioCap = '没有明显的酸甜';
     if (cwd > 0.5) {
-      var rv = ratio < 0.8 ? '偏酸' : (ratio > 1.9 ? '偏甜' : '在参考区间');
+      var rv = balanceInfo.direction === 'low' ? '偏酸' : (balanceInfo.direction === 'high' ? '偏甜' : '在参考区间');
+      if (balanceEdge) rv = '接近参考边界';
+      if (a.fd.sugar < 2.5 || a.fd.acid < 2.5) rv = '酸甜信号较弱，平衡综合估算';
       ratioCap = '甜 : 酸 ≈ ' + ratio.toFixed(1) + ' : 1（风味估值）· 参考 0.8–1.9 · ' + rv
         + (load > 42 ? ' · 糖酸总量偏高' : '');
     }
@@ -8044,31 +8047,31 @@ var qrcode = function() {
     /* 高球 / 长饮换了一把尺子：这里也要跟着换说法，不然会拿甜酸比去解释一个
        按"酒体 : 稀释物"打的分。 */
     var famNow = familyOf(a);
-    if (famNow.id === 'highball' || famNow.id === 'long'
-        || famNow.id === 'rickey' || famNow.id === 'mule') {
+    if (balanceInfo.mode === 'highball') {
       var hbSp = Math.round(a.baseMl + a.modMl);
       var hbMix = Math.round(a.mixerMl + a.juiceMl + a.sourMl + a.sweetMl);
       if (hbSp > 0 && hbMix > 0) {
-        var hbR = hbSp / hbMix;
-        var hbV = hbR < 0.2 ? '酒体偏多' : (hbR > 0.588 ? '偏淡' : '在参考区间');
+        var hbV = balanceInfo.direction === 'low' ? '稀释物偏多，偏淡'
+          : (balanceInfo.direction === 'high' ? '酒体偏多' : '在参考区间');
+        if (balanceEdge) hbV = '接近参考边界';
         ratioCap = '酒体 ' + hbSp + 'ml : 稀释物 ' + hbMix + 'ml（约 1 : '
           + (hbMix / hbSp).toFixed(1) + '）· 参考 1 : 1.7–5 · ' + hbV;
       } else {
         ratioCap = '酒体 ' + hbSp + 'ml · 没有稀释物';
       }
-    } else if (famNow.id === 'duo' && a.modMl > 0 && a.baseMl > 0) {
+    } else if (balanceInfo.mode === 'duo' && a.modMl > 0 && a.baseMl > 0) {
       var dr = a.baseMl / a.modMl;
-      var dv = dr < 0.45 ? '辅料偏多' : (dr > 8 ? '辅料偏少' : '在参考区间');
+      var dv = balanceInfo.direction === 'low' ? '辅料偏多' : (balanceInfo.direction === 'high' ? '辅料偏少' : '在参考区间');
+      if (balanceEdge) dv = '接近参考边界';
       ratioCap = '酒体 ' + Math.round(a.baseMl) + 'ml : 辅料 '
         + Math.round(a.modMl) + 'ml（约 ' + dr.toFixed(1) + ' : 1）· 参考 1:2–8:1 · ' + dv;
     }
     /* 酸类 / 菲士的平衡用糖/酸克数算，但用“甜 : 酸”说人话；
        覆盖率不够就不写结论——宁可不显示，也不拿估值装实测。 */
-    if ((famNow.id === 'sour' || famNow.id === 'fizz' || famNow.id === 'mocktail')
-        && a.ta > 1 && a.chemCoverage >= 0.85
-        && (famNow.id !== 'mocktail' || (a.hasSourAdd && a.hasSweetAdd))) {
+    if (balanceInfo.mode === 'sour') {
       var bta = a.brix / a.ta;
-      var bv = bta < 0.68 ? '偏酸' : (bta > 1.05 ? '偏甜' : '在参考区间');
+      var bv = balanceInfo.direction === 'low' ? '偏酸' : (balanceInfo.direction === 'high' ? '偏甜' : '在参考区间');
+      if (balanceEdge) bv = '接近参考边界';
       ratioCap = '甜 : 酸 ≈ ' + bta.toFixed(2) + ' : 1（按糖/酸克数）· '
         + (famNow.id === 'mocktail' ? '无酒精参考' : famNow.name + '参考')
         + ' 0.68–1.05（中位 0.86）· ' + bv;

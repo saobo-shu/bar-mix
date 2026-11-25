@@ -1209,7 +1209,7 @@ console.log('\n--- 结块 / 分层的判定（看 pH 和蛋白酶） ---');
   /* 但要排除"这杯里有奶，补酸会结块"那一句——那是降低甜度的建议，不是"你的酒要坏了"的硬警告。
      （这条注释原来的写法就写了，我第一次改的时候没照做，被测试当场抓出来。） */
   const hit = B.advise(a).some(function (x) {
-    return /结块|分层|析出/.test(x.text) && !/补酸会结块/.test(x.text);
+    return x.tone === 'warn' && /结块|分层|析出/.test(x.text) && !/补酸(?:会|可能)结块/.test(x.text);
   });
   const ok = hit === c[2];
   console.log('  ' + (ok ? '✅' : '❌') + ' ' + c[0]
@@ -1238,8 +1238,8 @@ console.log('\n--- 建议的可执行性（不能教人做坏一杯酒）---');
 
   B.load([['rum', 45], ['coconut_milk', 60], ['cream', 30]]);
   const advD = B.advise(B.analyze()).map(x => x.text).join(' ');
-  const okD = advD.indexOf('加 15ml 鲜柠檬汁') < 0 && advD.indexOf('结块') >= 0;
-  console.log('  ' + (okD ? '✅' : '❌') + ' 奶油椰浆：不会让用户加柠檬（会结块），而是减甜或加苦精');
+  const okD = !/加 \d+[\d-]*ml (鲜柠檬|柠檬|青柠)|或者补.*柠檬/.test(advD);
+  console.log('  ' + (okD ? '✅' : '❌') + ' 奶油椰浆：不会让用户加柠檬；没有偏甜依据时不强行要求调整');
   if (!okD) bad('建议', '奶油酒的建议让用户加酸');
 })();
 
@@ -3613,6 +3613,50 @@ console.log('\n--- 经典配方的建议边界 ---');
   B.state.method = 'shake';
   if (!B.advise(B.analyze())[0].text.includes('不能进摇壶')) bad('经典建议', '经典保护吞掉了气泡摇和警告');
   console.log('  已检查 ' + checked + ' 款经典预设、比例微调、参考本、变奏及实际操作警告');
+})();
+
+console.log('\n--- 平衡评分、说明与建议使用同一把尺子 ---');
+(function () {
+  B.state.recipeName = ''; B.state.recipeFamily = '';
+  B.state.abv = {}; B.state.temps = {}; B.state.have = {};
+  B.state.glass = 'highball'; B.state.iceLevel = 'full'; B.state.method = 'build';
+  B.state.taste = 'normal';
+  function run(items) {
+    const score = B.load(items);
+    return { score, a: B.analyze(), text: B.advise(B.analyze()).map(x => x.text).join(' '),
+      caption: els.subScores.innerHTML.split('复杂度')[0] };
+  }
+  for (const [amount, direction] of [[15, '稀释物比例偏多'], [120, '酒体比例偏多']]) {
+    const o = run([['bourbon', amount], ['coke', 150]]);
+    if (o.score.balance >= 100 || !o.text.includes(direction)
+        || !o.caption.includes(amount === 15 ? '稀释物偏多' : '酒体偏多') || /可能偏甜|甜酸比偏甜/.test(o.text))
+      bad('平衡一致', '高球方向不一致：基酒 ' + amount + 'ml，' + o.text);
+  }
+  for (const amount of [30, 45, 89, 90, 90.1]) {
+    const o = run([['bourbon', amount], ['coke', 150]]);
+    if (Math.round(o.score.balance) !== 100 || /比例偏多|可能偏甜|甜酸比偏甜/.test(o.text)
+        || !/在参考区间|接近参考边界/.test(o.caption)) bad('平衡一致', '高球满分或边界仍被说失衡：' + amount);
+  }
+  for (const [syrup, expected] of [[5, '可能偏酸'], [15, ''], [30, '可能偏甜']]) {
+    // 1ml 咖啡使它成为自由创作，避免经典保护掩盖判断错误。
+    const o = run([['gin', 45], ['lemon', 20], ['syrup', syrup], ['coffee', 1]]);
+    if (expected ? (!o.text.includes(expected) || !o.text.includes('按糖酸数据') || o.score.balance >= 100)
+      : (o.score.balance !== 100 || /可能偏甜|可能偏酸/.test(o.text)))
+      bad('平衡一致', '酸类方向错误：糖浆 ' + syrup + 'ml，' + o.text);
+  }
+  const fallback = run([['gin', 45], ['lemon', 20], ['syrup', 15], ['malibu', 60]]);
+  if (fallback.a.chemCoverage >= 0.85 || !fallback.text.includes('按现有风味估值')
+      || fallback.text.includes('按糖酸数据')) bad('平衡一致', '数据不足时没有退回估值建议');
+  const cream = run([['rum', 45], ['coconut_milk', 60], ['cream', 30], ['syrup', 60]]);
+  if (!cream.text.includes('可能偏甜') || !cream.text.includes('不建议直接补酸'))
+    bad('平衡一致', '偏甜奶类没有给出保留原材料的建议');
+  for (const name of ['热托蒂', '威士忌可乐']) {
+    B.preset(global.__PRESETS.findIndex(p => p.name === name));
+    const text = B.advise(B.analyze()).map(x => x.text).join(' ');
+    if (B.scores().balance !== 100 || /甜酸比偏甜|可能偏甜|可能偏酸/.test(text))
+      bad('平衡一致', name + ' 满分却仍警告甜酸失衡');
+  }
+  console.log('  已检查高球方向与边界、酸类三档、估值回退、奶类及两杯原始反例');
 })();
 
 console.log('\n================ 自检结果 ================');
