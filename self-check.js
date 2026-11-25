@@ -1232,7 +1232,8 @@ console.log('\n--- 建议的可执行性（不能教人做坏一杯酒）---');
   /* 辅料压倒酒的双料：要按"酒 : 辅料"提醒，而不是甜酸 */
   B.load([['gin', 20], ['campari', 60]]);
   const advHeavy = B.advise(B.analyze()).map(x => x.text).join(' ');
-  const okHeavy = advHeavy.indexOf('辅料') >= 0 && advHeavy.indexOf('补 10ml 基酒') >= 0;
+  const okHeavy = advHeavy.indexOf('辅料') >= 0
+    && advHeavy.includes('「' + B.BY_ID.campari.name + '」从 60ml 调到 55ml');
   console.log('  ' + (okHeavy ? '✅' : '❌') + ' 辅料压倒酒的双料：按「酒 : 辅料」提醒');
   if (!okHeavy) bad('建议', '双料的建议没按酒:辅料给：' + advHeavy.slice(0, 80));
 
@@ -3657,6 +3658,55 @@ console.log('\n--- 平衡评分、说明与建议使用同一把尺子 ---');
       bad('平衡一致', name + ' 满分却仍警告甜酸失衡');
   }
   console.log('  已检查高球方向与边界、酸类三档、估值回退、奶类及两杯原始反例');
+})();
+
+console.log('\n--- 建议对应实际材料与原生单位 ---');
+(function () {
+  Object.assign(B.state, { recipeName: '', recipeFamily: '', abv: {}, temps: {}, have: {},
+    glass: 'highball', iceLevel: 'full', method: 'build', taste: 'normal' });
+  function check(items) {
+    B.load(items);
+    const before = JSON.stringify(Array.from(B.state.cup)), score = JSON.stringify(B.scores());
+    const text = B.advise(B.analyze()).map(x => x.text).join(' ');
+    if (before !== JSON.stringify(Array.from(B.state.cup)) || score !== JSON.stringify(B.scores()))
+      bad('材料建议', '计算试调建议改变了用户杯子或评分');
+    const edits = Array.from(text.matchAll(/下次调制可先把「([^」]+)」从 ([\d.]+)\s*([^\s，]+) 调到 ([\d.]+)\s*([^\s，]+)，/g));
+    for (const m of edits) {
+      const g = global.__I.find(x => x.name === m[1]);
+      if (!g || !B.state.cup.has(g.id)) { bad('材料建议', '建议修改不存在的材料：' + m[1]); continue; }
+      if (+m[2] !== Math.round(B.state.cup.get(g.id) * 10) / 10 || m[3] !== g.unit || m[5] !== g.unit
+          || !(+m[4] > 0) || +m[2] === +m[4]) bad('材料建议', '用量或单位不正确：' + m[0]);
+    }
+    return { text, edits };
+  }
+  const cases = [
+    [[['gin',45],['lemon',20],['syrup',30],['cold_brew',1]], 'syrup', '30ml 调到 27ml'],
+    [[['gin',45],['lemon',40],['syrup',5],['cold_brew',1]], 'lemon', '40ml 调到 36ml'],
+    [[['gin',20],['campari',60]], 'campari', '60ml 调到 55ml'],
+    [[['gin',90],['campari',1]], 'campari', '1ml 调到 1.1ml'],
+    [[['bourbon',15],['coke',150]], 'coke', '150ml 调到 145ml'],
+    [[['soju',60],['yakult',2]], 'yakult', '2 瓶 调到 1 瓶'],
+    [[['bourbon',45],['sugar_cube',5]], 'sugar_cube', '5 块 调到 4 块'],
+    [[['coffee_hot',120],['honey',45]], 'honey', '45ml 调到 40.5ml']
+  ];
+  for (const [items, id, amount] of cases) {
+    const o = check(items);
+    if (!o.text.includes('「' + B.BY_ID[id].name + '」从 ' + amount))
+      bad('材料建议', '没有指出实际应调整的材料与量：' + id + '，' + o.text);
+  }
+  B.state.taste = 'light';
+  const liqueur = check([['kahlua',90],['cream',10]]);
+  if (!liqueur.text.includes('「' + B.BY_ID.kahlua.name + '」从 90ml 调到 85ml')
+      || /基酒从|把基酒减|减.*糖浆/.test(liqueur.text)) bad('材料建议', '利口酒被当作不存在的基酒/糖浆');
+  const sameAbv = check([['bourbon',45],['sugar_cube',5]]);
+  if (sameAbv.text.includes('「' + B.BY_ID.bourbon.name + '」从'))
+    bad('材料建议', '减少唯一液体不降度数，却仍作为降度数建议');
+  B.state.taste = 'normal';
+  let checked = 0;
+  for (let i = 0; i < global.__PRESETS.length; i++) {
+    B.preset(i); check(global.__PRESETS[i].items); checked++;
+  }
+  console.log('  已核对甜/酸/辅料/饮料、瓶/块单位、少量辅料、无基酒场景及 ' + checked + ' 款预设');
 })();
 
 console.log('\n================ 自检结果 ================');

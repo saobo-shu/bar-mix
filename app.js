@@ -996,6 +996,37 @@
     return matched;
   }
 
+  /* 只从杯里选材料，按实际贡献排序；用材料本身的单位给出小步试调。
+     这是下一杯的试调起点，不承诺一次达到目标度数/口味。 */
+  function ingredientAdjustment(weight, direction, improves) {
+    var candidates = [];
+    state.cup.forEach(function (amt, id) {
+      var g = BY_ID[id];
+      if (!g || g.ice || !(amt > 0) || (!(g.mlu > 0) && g.cat !== 'sweet')) return;
+      var contribution = weight(g, amt);
+      if (contribution > 0) candidates.push({ g: g, amt: amt, contribution: contribution });
+    });
+    candidates.sort(function (x, y) { return y.contribution - x.contribution || x.g.id.localeCompare(y.g.id); });
+    if (!candidates.length) return '暂时无法确定该调整哪一种材料，先尝一口再决定。';
+    for (var i = 0; i < candidates.length; i++) {
+      var pick = candidates[i], g = pick.g;
+      var delta = g.unit === 'ml' ? Math.min(g.step || 5, pick.amt * 0.1)
+        : Math.min(g.step || 1, pick.amt / 2);
+      delta = Math.floor(delta * 10) / 10;
+      if (!(delta > 0)) continue;
+      var target = Math.round((pick.amt + direction * delta) * 10) / 10;
+      if (improves) {
+        var useful;
+        try { state.cup.set(g.id, target); useful = improves(analyze()); }
+        finally { state.cup.set(g.id, pick.amt); }
+        if (!useful) continue;
+      }
+      return '下次调制可先把「' + g.name + '」从 ' + fmtAmt(g, pick.amt)
+        + ' 调到 ' + fmtAmt(g, target) + '，尝过再决定是否继续调整。';
+    }
+    return '暂时找不到合适的单一材料小步调整，先保持原配比，尝过再决定。';
+  }
+
   function advise(a) {
     /* 一律用浓度（每 120ml）判断，而不是绝对量——
        不然把同一杯酒整体放大，建议也会跟着变。 */
@@ -1012,6 +1043,15 @@
     var classic = hasClassicComposition();
 
     function add(p, tone, text) { out.push({ p: p, tone: tone, text: text }); }
+    function volumeIf(test) { return function (g, amt) { return test(g) ? amt * g.mlu : 0; }; }
+    function flavorWeight(key) {
+      return function (g, amt) {
+        if (balance.mode === 'sour' && (key === 'sugar' || key === 'acid'))
+          return amt * g.mlu * ((key === 'sugar' ? BRIX[g.id] : TA[g.id]) || 0);
+        return amt / g.def * (g.f[key] || 0) * (g.unit === '滴' ? DASH_WEIGHT : 1);
+      };
+    }
+    var alcoholWeight = function (g, amt) { return amt * g.mlu * abvOf(g); };
 
     /* 换家族：加了东西之后这杯已经不是原来那杯了——换标签、换尺子，
        不奖励也不惩罚。不看这一条的话，"马天尼 + 苏打水"只会被当成
@@ -1097,16 +1137,16 @@
       var dr = a.baseMl / a.modMl;
       if (balance.direction === 'low')
         add(90, 'warn', '利口酒 / 味美思已经比酒还多（大约 1 : ' + (1 / dr).toFixed(1)
-          + '）。双料一般是酒当主角——补 10ml 基酒，或者把辅料减 5ml。');
+          + '）。辅料比例偏多。' + ingredientAdjustment(volumeIf(function (g) { return g.cat === 'wine' || g.cat === 'liqueur'; }), -1));
       else if (balance.direction === 'high')
         add(84, 'tip', '辅料只有一点点（酒 : 辅料 ≈ ' + dr.toFixed(0)
-          + ' : 1）。再补 5ml 味美思 / 利口酒，骨架会更完整；现在更像"洗杯"。');
+          + ' : 1）。' + ingredientAdjustment(volumeIf(function (g) { return g.cat === 'wine' || g.cat === 'liqueur'; }), 1));
     }
 
     if (!classic && balanceNeedsAttention && balance.mode === 'highball' && balance.direction !== 'ok')
       add(92, 'tip', balance.direction === 'high'
-        ? '按高球 / 长饮的平衡参考，酒体比例偏多。若想清爽一些，可以减少原有酒类的比例。'
-        : '按高球 / 长饮的平衡参考，稀释物比例偏多。若想酒味明显些，可以减少原有饮料的比例。');
+        ? '按高球 / 长饮的平衡参考，酒体比例偏多。' + ingredientAdjustment(volumeIf(function (g) { return isBase(g) || g.cat === 'wine' || g.cat === 'liqueur'; }), -1)
+        : '按高球 / 长饮的平衡参考，稀释物比例偏多。' + ingredientAdjustment(volumeIf(function (g) { return ['mixer', 'juice', 'sour', 'sweet'].indexOf(g.cat) >= 0; }), -1));
 
     if (!classic && balanceNeedsAttention && (balance.mode === 'sour' || balance.mode === 'estimate')) {
       // 估值的低信号段按评分中的甜/酸单项判断，不硬套甜酸比。
@@ -1115,27 +1155,23 @@
       var acidHigh = balance.mode === 'sour' ? balance.direction === 'low'
         : (f.acid >= 2.5 && f.sugar >= 2.5 ? balance.direction === 'low' : f.sugar < 2.5 && f.acid > 2.5);
       var basis = balance.mode === 'sour' ? '按糖酸数据和酸类参考' : '按现有风味估值';
-      if (sweetHigh) add(92, 'tip', basis + '，这杯可能偏甜。若尝起来也偏甜，可以小幅降低原有甜味材料的比例。'
+      if (sweetHigh) add(92, 'tip', basis + '，这杯可能偏甜。若尝起来也偏甜，' + ingredientAdjustment(flavorWeight('sugar'), -1)
         + (a.dairyFat ? '这杯含奶类，补酸可能结块，不建议直接补酸。' : ''));
-      else if (acidHigh) add(92, 'tip', basis + '，这杯可能偏酸。若尝起来也偏酸，可以小幅降低原有酸味材料的比例。');
+      else if (acidHigh) add(92, 'tip', basis + '，这杯可能偏酸。若尝起来也偏酸，' + ingredientAdjustment(flavorWeight('acid'), -1));
     }
 
     var band = tasteBand(a.taste);
     if (a.hasBase && a.abv > band.hi) {
-      var targetAbv = (band.hi + band.lo) / 2;
-      var targetBase = a.baseMl >= 5
-        ? Math.max(10, Math.round(a.baseMl * targetAbv / a.abv / 5) * 5) : 0;
       add(90, 'warn', '这杯 ' + a.abv.toFixed(1) + '%，超过了你设的「' + band.name + '」区间（'
         + band.lo + '-' + band.hi + '%）。'
-        + (targetBase
-            ? '按这个口味，基酒从 ' + Math.round(a.baseMl) + 'ml 减到 ' + targetBase + 'ml 就对了；'
-            : '把基酒减一点；')
+        + ingredientAdjustment(alcoholWeight, -1, function (next) { return next.abv < a.abv - 0.01; })
         + '或者把口味偏好调成「浓烈」，那就不是缺陷而是你想要的。');
     }
 
     if (a.hasBase && a.abv < band.lo)
       add(90, 'warn', '这杯只有 ' + a.abv.toFixed(1) + '%，低于你设的「' + band.name + '」区间（'
-        + band.lo + '-' + band.hi + '%），喝起来更像饮料。基酒加一点，或者去材料面板把口味改成「清淡」。');
+        + band.lo + '-' + band.hi + '%）。' + ingredientAdjustment(alcoholWeight, 1, function (next) { return next.abv > a.abv + 0.01; })
+        + '如果喜欢现在的浓淡，也可以把口味改成「清淡」。');
 
     if (!classic && f.bitter < 2 && f.spice < 3 && a.nItems >= 2)
       add(84, 'tip', '香气还差一层。加一条橙皮（在杯口上方拧一下喷出皮油）或者 2 滴苦精——这是投入最小、提升最明显的一步。');
@@ -1151,12 +1187,8 @@
         + '只是想让它更像该有的样子，换个杯型更对。（杯子不再影响打分，只提醒。）');
 
     if (!classic && f.body > 15 && f.acid < 3 && !a.hasFizzIng) {
-      if (a.isHot)
-        add(80, 'warn', '口感很厚，喝两口容易腻。奶和咖啡的比例可以再轻一点，旁边配杯苏打水清口。');
-      else if (a.hasDairy)
-        add(80, 'warn', '口感太厚，容易喝两口就腻（奶油、椰浆、牛奶都有这个问题）。降低奶的比例，或者补一点气泡。');
-      else
-        add(80, 'warn', '口感太厚，喝两口会闷。加点气泡水把它「抬」起来。');
+      add(80, 'tip', '按风味估值，这杯酒体偏厚。若想轻一点，'
+        + ingredientAdjustment(flavorWeight('body'), -1));
     }
 
     if (f.fizz >= 10 && a.abv >= 7 && a.abv <= 14)
@@ -1174,7 +1206,7 @@
         + liquidMaxFor(gsel) + 'ml（总容量 ' + gsel.cap + 'ml，冰占掉一部分、还要留空间）。'
         + ' 只是个提醒：如果你手上那只杯子比这个大，直接忽略；不然就把材料按比例缩小，或者换个大杯子。');
     var dil = dilutionInfo(a);
-    if (a.liquid > 0 && (dil.level === '中' || dil.level === '低'))
+    if (a.hasBase && !a.isHot && a.liquid > 0 && (dil.level === '中' || dil.level === '低'))
       add(84, 'tip', dil.msg);
 
     /* 浓缩液倒多了要拦一下：这类东西按"汁"的量倒会又酸又甜到发苦 */
@@ -1183,7 +1215,9 @@
         && balanceNeedsAttention && a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
       add(88, 'warn', '这杯的「糖 + 酸」总量是 ' + (a.fd.sugar + a.fd.acid).toFixed(0)
         + '，已经超过全部 44 个经典配方的上限（41）——比例可能是对的，但整体太浓，喝起来又齁又刺激。'
-        + (classic ? '可以在原有材料内调整比例，不必加入新的材料。' : '把糖浆和果汁都减一点，或者多补些气泡水/冰把它拉开。'));
+        + ingredientAdjustment(function (g, amt) {
+          return amt / g.def * ((g.f.sugar || 0) + (g.f.acid || 0)) * (g.unit === '滴' ? DASH_WEIGHT : 1);
+        }, -1));
 
     state.cup.forEach(function (amt, id) {
       var g = BY_ID[id];
@@ -1194,7 +1228,7 @@
     });
 
     if (!classic && a.nItems === 2 && a.nNonIce === 2)
-      add(70, 'tip', '只有两样东西。再加一条苦精或一点酸，复杂度会跳一个档。');
+      add(70, 'tip', '两种材料也可以构成一杯酒。先尝一口，符合你的口味就无需为了数量再加料。');
 
     if (classic)
       add(85, 'tip', '这杯保留了经典配方的材料组成，无需为了增加层次补酸、补气泡或凑材料。先尝一口；如果符合你的口味，就无需调整；想微调时，只调整原有材料的比例。');
@@ -1209,7 +1243,7 @@
       var top = DIMS.map(function (d) { return { name: d.name, v: f[d.k] / d.ref }; })
         .sort(function (x, y) { return y.v - x.v; })[0];
       add(10, 'ok', '这套配比没有明显短板，主导风味是「' + top.name +
-        '」。想让它在舌尖更突出，就多放一点对应材料；想让它往后退，把那一样减 5ml。');
+        '」。如果符合你的口味，就无需调整。');
     }
 
     out.sort(function (x, y) { return y.p - x.p; });
