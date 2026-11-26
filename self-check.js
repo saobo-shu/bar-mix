@@ -326,7 +326,7 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   console.log('  ' + (plainWeights ? '✅' : '❌') + ' 分项条写「占总分」，不写「权重」');
   if (!plainWeights) bad('文案', '分项条还在写「权重」或没写「占总分」');
   const verdictText = els.verdictText.textContent || '';
-  const honestVerdict = verdictText.indexOf('你自己尝一口') >= 0;
+  const honestVerdict = /按当前设置估算/.test(verdictText) && /尝一口/.test(verdictText);
   console.log('  ' + (honestVerdict ? '✅' : '❌') + ' 高分评语不再说"可以拿去卖"');
   if (!honestVerdict) bad('文案', '高分评语没有留"你自己尝一口"的余地');
 
@@ -653,6 +653,16 @@ console.log('\n--- 化水文案（用户拿两张截图问"这是不是冲突的
   const okPre = gin.indexOf('倒进去那一刻') >= 0;
   console.log('  ' + (okPre ? '✅' : '❌') + ' 兑和的酒写出了"倒进去那一刻"化的水');
   if (!okPre) bad('化水文案', '兑和的酒没有算"倒进去那一刻"化的水');
+  if (!/预估.*十几分钟后约/.test(gin) || !/冰块大小和室温/.test(gin))
+    bad('化水文案', '预计的度数或化水量没有说明条件');
+
+  B.state.glass = 'highball'; B.state.iceLevel = 'full'; B.state.method = 'build';
+  B.load([['jw_black', 45], ['hot_water', 90], ['honey', 15]]);
+  if (!/杯中化水 0ml/.test(els.diluteBox.innerHTML) || /mb-later/.test(els.mixBar.innerHTML))
+    bad('化水文案', '热饮继承了所选杯型的预计化水');
+  B.load([['coke', 100], ['lime', 10]]);
+  if (!/预计再化水约/.test(els.diluteBox.innerHTML) || /容忍度|度数下限/.test(els.diluteBox.innerHTML))
+    bad('化水文案', '无酒精饮品被按度数评价化水');
 
   /* 杯子上限必须跟着冰量走：不加冰能倒的比满冰多 */
   B.state.glass = 'rocks'; B.state.iceLevel = 'full'; B.state.temps = {};
@@ -870,7 +880,8 @@ console.log('\n--- 冷冻基酒 vs 常温基酒（马天尼）---');
   console.log('  ' + (ok ? '✅' : '❌') + ' 冷冻基酒：加水更少，结构分和总分都更高（用户说过：常温不能比冷冻高）');
   if (!ok) bad('温度', '冷冻基酒没有体现出优势');
   if (room.taste !== 'strong') bad('评分', '点马天尼没有自动配好口味：' + room.taste);
-  const told = /冷冻/.test(room.tips) && /冷冻/.test(froz.tips);
+  const told = /按常温计算.*对照不同设置下的估算/.test(room.tips)
+    && /冷冻的设置.*预计化出约.*所有材料按常温计算/.test(froz.tips);
   console.log('  ' + (told ? '✅' : '❌') + ' 两种情况都有一句话解释这件事');
   if (!told) bad('温度', '建议里没解释基酒温度这件事');
   B.state.temps = {};
@@ -903,10 +914,10 @@ console.log('\n--- "没经过冰"什么时候才该说 ---');
   }
   const stirred = tips([['tanqueray', 60], ['dry_vermouth', 10]], 'coupe', 'none', 'stir');
   const noIce = tips([['jw_black', 45], ['soda', 60]], 'highball', 'none', 'build');
-  const okA = stirred.indexOf('没碰过冰') < 0;
-  const okB = noIce.indexOf('没碰过冰') >= 0;
+  const okA = !stirred.includes('当前按兑和且杯中不留冰计算');
+  const okB = noIce.includes('当前按兑和且杯中不留冰计算') && noIce.includes('出杯温度取决于材料温度');
   console.log('  ' + (okA ? '✅' : '❌') + ' 搅拌后滤进马天尼杯：不说"没经过冰"（它是搅拌出来的）');
-  console.log('  ' + (okB ? '✅' : '❌') + ' 兑和 + 不放冰：才说"这杯从头到尾没碰过冰"');
+  console.log('  ' + (okB ? '✅' : '❌') + ' 兑和 + 不放冰：说明出杯温度取决于材料');
   if (!okA) bad('文案', '把搅拌出来的酒说成"没有冰/没经过冰"了');
   if (!okB) bad('文案', '真的没碰过冰的酒反而不提醒了');
 })();
@@ -2391,7 +2402,7 @@ console.log('\n--- 酒单 ---');
   const mugBad = coldIn('mug', 'none');
   /* 杯子只是容器，不会加热——冷饮在马克杯里不扣分，只提醒"这里没有冰" */
   const okMugScore = Math.abs(hbOk.total - mugBad.total) < 0.01
-    && mugBad.tips.indexOf('马克杯') >= 0 && mugBad.tips.indexOf('不影响分数') >= 0;
+    && mugBad.tips.includes('选马克杯时按杯中不留冰计算');
   console.log('  ' + (okMugScore ? '✅' : '❌') + ' 冷饮用对杯子 ' + hbOk.total + ' / 倒进马克杯 '
     + mugBad.total + '（同分，只提醒"这里没有冰"）');
   if (!okMugScore) bad('家族', '冷饮在马克杯里的处理不对：' + hbOk.total + ' vs ' + mugBad.total);

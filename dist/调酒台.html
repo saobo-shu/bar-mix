@@ -1521,7 +1521,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
             </li>
             <li>整颗柠檬、青柠、橙子在阴凉处能放 3-5 天，比切开的耐放得多——所以<b>买整颗，别买切好的</b>。</li>
             <li>一个实用原则：<b>高风险材料尽量用"一顿能喝完的最小包装"</b>。买不到小包装，就约人一起喝，或者干脆换配方。</li>
-            <li>没有冰箱也能用温度：<b>一瓶 40 度的基酒放冷冻室不会冻上</b>（酒吧本来就这么存），倒出来几乎不化冰；饮料在便利店买的时候本来就是冷的，拎回来就用。同一杯金汤力，材料全放常温会被冰化出 40ml 水，冷冻加冷藏只需要 0-2ml。杯子里每样材料上的温度标签点一下就能改（冷冻 -18℃ / 冷藏 5℃ / 常温 25℃）。</li>
+            <li><b>用温度标签估算化水：</b>按手上材料的状态选择冷冻（-18℃）、冷藏（5℃）或常温（25℃）。这些是计算用的参考温度。实际化水还会受冰量、冰块大小和室温影响。</li>
           </ul>
         </div>
       </details>
@@ -7266,53 +7266,32 @@ var qrcode = function() {
      杯子决定两件事：冰留不留（inglass 会持续化）、化开大概加多少水（melt）。 */
   function dilutionInfo(a) {
     var g = glassOf(state.glass), band = tasteBand(a.taste);
-    var melt = meltFor(g);
-    /* 这里有两笔来源完全不同的水，以前混在一起说，看起来自相矛盾：
-       ① 倒进去那一刻化的水：材料带来的热化掉的（按材料温度算）
-       ② 放着慢慢化的水：室温透过杯子把冰化掉的（这只杯型的经验值，十几分钟的量）
-       ②绝不是"杯里的冰全化掉"——满冰的古典杯里有 120 多克冰，全化掉是 +120 多毫升。
-       所以下面一律说"放着慢慢化出约 X ml"，并把这个杯子有冰多少克写出来。 */
-    var pre = a.meltIce > 0
-      ? '倒进去那一刻会化掉约 ' + a.meltIce + 'ml 冰（' + tempMixText(a.tempMix) + '，杯里按 '
-        + Math.round(a.iceMass) + 'g 冰算）。'
-        + (a.meltRoom - a.meltIce >= 12
-            ? '同样是这些材料，全放常温的话会化掉 ' + a.meltRoom + 'ml，多出 '
-              + (a.meltRoom - a.meltIce) + 'ml 水。' : '')
-      : '';
-    /* 这个数字是"放十几分钟、室温化出来的那部分"，不是"冰全都化掉" */
-    var meltPhrase = a.iceMass > 0
-      ? '杯里这 ' + Math.round(a.iceMass) + 'g 冰，放着十几分钟室温大约会化掉 ' + melt + 'ml'
-      : '放着十几分钟，室温大约会化出 ' + melt + 'ml 水';
-    /* 摇和 / 搅拌的酒，那笔水是在摇壶里加的；杯子里的冰是室温慢慢化的，两笔不冲突 */
-    var shaken = (a.prepDil > 0 && a.iceMass > 0)
-      ? '（摇和 / 搅拌加的 ' + Math.round(a.prepDil) + 'ml 水是在摇壶里进去的，材料越凉它就加得越少；'
-        + '跟杯里这些冰被室温化开是两回事，不会重复算。）' : '';
+    var melt = a.iceMass > 0 ? meltFor(g) : 0;
+    var shaken = a.prepDil > 0
+      ? '摇和 / 搅拌时，摇壶或调酒杯里的冰估计已化出约 ' + Math.round(a.prepDil) + 'ml 水。' : '';
     if (melt <= 0) {
-      return { level: '不用管', short: '冰镇后滤掉冰，不会越喝越淡',
-               msg: (state.iceLevel === 'none' && g.ice === 'inglass')
-                 ? '你选了不加冰，所以不会越喝越淡——代价是温度会一路升上来，尽快喝完。'
-                 : '「' + g.name + '」是冰镇之后把冰滤掉的杯子——酒是冰的，但杯里没有冰，所以不会越喝越淡。' };
+      return { level: '', short: '杯中化水 0ml',
+               msg: shaken + (a.isHot ? '热饮按杯中不留冰计算。' : '当前设置按杯中不留冰计算。') };
     }
-    var afterVol = a.finalVol + melt;
-    var after = afterVol > 0 ? a.alcoholMl / afterVol * 100 : 0;
-    var short = a.abv.toFixed(1) + '% → 十几分钟后 ' + after.toFixed(1) + '%';
+
+    // 分开说明调制时化出的水和出杯后继续化出的水。
+    var pre = a.meltIce > 0
+      ? '按所选温度，估计倒进去那一刻会化出约 ' + a.meltIce + 'ml 水（' + tempMixText(a.tempMix) + '）。'
+      : '';
+    var msg = pre + shaken + '杯里按约 ' + Math.round(a.iceMass) + 'g 冰估算，在室温放十几分钟可能再化出约 '
+      + melt + 'ml 水。实际化水量会随冰块大小和室温变化。';
+    if (!a.hasBase) return { level: '', short: '预计再化水约 ' + melt + 'ml', msg: msg };
+
+    var after = a.alcoholMl / (a.finalVol + melt) * 100;
+    var short = '预估 ' + a.abv.toFixed(1) + '% → 十几分钟后约 ' + after.toFixed(1) + '%';
+    var lowLimit = '你所选「' + band.name + '」的度数下限 ' + band.lo + '%。';
     if (after >= band.lo) {
-      return { level: '高', short: short,
-               msg: pre + shaken + '化水容忍度很高：' + meltPhrase + '，到那时还有 '
-                 + after.toFixed(1) + '%，仍在你的「' + band.name + '」区间里。'
-                 + '按这个速度可以慢慢喝——想拖得更久就换一整块大方冰，melt 能砍一半。' };
+      return { level: '高', short: short, msg: msg + '按这个估算，度数仍高于或等于' + lowLimit };
     }
     if (a.abv >= band.lo) {
-      return { level: '中', short: short,
-               msg: pre + shaken + '化水容忍度一般：刚做好是 ' + a.abv.toFixed(1)
-                 + '%，' + meltPhrase + '，那时会掉到 ' + after.toFixed(1)
-                 + '%，低于你的「' + band.name + '」区间（' + band.lo + '-' + band.hi + '%）。'
-                 + '想拖久一点就换大块冰——同样一只杯子，大方冰的 melt 只有小冰的一半。' };
+      return { level: '中', short: short, msg: msg + '按这个估算，放置后的度数可能低于' + lowLimit };
     }
-    return { level: '低', short: short,
-             msg: pre + shaken + '化水容忍度低：现在就已经 ' + a.abv.toFixed(1) + '% 偏淡，'
-               + meltPhrase + '，只会更淡。'
-               + ' 要么加酒，要么尽快喝完。' };
+    return { level: '低', short: short, msg: msg + '当前估算度数已低于' + lowLimit };
   }
 
   function strengthCaption(a) {
@@ -7425,12 +7404,12 @@ var qrcode = function() {
   }
 
   var BANDS = [
-    [90, '大师级', '结构、香气、稀释都到位了。按配比看很完整——好不好喝，还是你自己尝一口。'],
-    [82, '酒吧级', '风味立体，结构完整，端出去不会丢人。'],
-    [72, '好喝',   '日常微醺完全够用，属于会想再来一杯的类型。'],
-    [62, '还行',   '能喝，但有一两处明显可以调，看下面的建议。'],
-    [50, '勉强',   '几个味道在打架，改一下再喝会舒服很多。'],
-    [-1, '重做吧', '先照下面的建议修一修，别浪费这杯基酒。']
+    [90, '配比完整', '按当前设置估算，这杯整体接近工具的参考范围。可以按原比例试做，尝一口再决定是否微调。'],
+    [82, '配比较完整', '整体得分较高。想微调时，可以先看看分项和风味图。'],
+    [72, '可按口味微调', '先看看风味图和分项。尝过后，再决定是否需要微调。'],
+    [62, '可看看分项', '可以先看哪项离参考范围较远，再照自己的口味决定是否调整。'],
+    [50, '与参考有差距', '可以挑一处和实际口感相符的地方微调。'],
+    [-1, '与参考差距较大', '可以先核对材料用量和做法，再决定是否调整。']
   ];
 
   function bandOf(score) {
@@ -7545,66 +7524,53 @@ var qrcode = function() {
       var bn = a.fizzNames.join('、');
       add(100, 'warn', '⚠️ ' + bn + '不能进摇壶：摇壶是密闭的，带气的材料一进去就会憋压喷出来。'
         + '把' + bn + '留到最后——先' + (state.method === 'shake' ? '摇' : '搅') + '其余材料、滤进杯子，'
-        + '再把' + bn + '加满；或者把做法改成「兑和」。');
+        + '再按配方用量加' + bn + '。也可以按配方选用「兑和」。');
     }
 
     if (!a.hasBase && a.nItems > 0)
       add(100, 'tip', '这杯没有酒精，浓度项不参与总分；平衡、结构、风味图照样有效。');
 
     if (a.nNonIce === 1 && a.nBase === 1)
-      add(98, 'tip', '现在这是纯饮。同一瓶酒加 90ml 苏打水和一条柠檬皮，会变成一杯完全不同、也更适合住处的酒。');
+      add(98, 'tip', '现在是纯饮。可以先尝原酒，按自己的喜好决定要不要冰镇。');
 
     /* 结块看的是 pH 和蛋白酶，不是"酸味强不强" */
     if (a.dairyFat && a.enzymes.length)
-      add(99, 'warn', '⚠️ ' + a.dairyName + ' 遇到' + a.enzymes.join('、') + '，会结块或分层。'
-        + '这一步跟 pH 没关系——蛋白酶会把奶类蛋白和椰浆的乳化结构直接拆开，加了酒更快，菠萝汁尤其明显（这就是椰林飘香容易失败的原因）。'
-        + '救法有两个：把菠萝汁煮开一分钟把酶灭活、放凉再用；或者直接买罐装 / 超高温灭菌的果汁，工厂已经灭过酶了。');
+      add(99, 'warn', '⚠️ ' + a.dairyName + ' 遇到' + a.enzymes.join('、') + '，可能结块或分层。'
+        + '果汁的处理方式会影响结果。可以先取少量按原比例混合，观察质地再调整杯。');
     else if (a.dairyFat && a.ph < 5.0 && !a.isHot)
-      add(97, 'warn', '⚠️ ' + a.dairyName + ' 在这杯里会把蛋白析出来：酸把 pH 压到了约 '
-        + a.ph.toFixed(1) + '（低于 5.0 就开始结块）。这杯要么去掉奶，要么去掉酸。'
-        + '（养乐多、可尔必思这类本身很酸的乳酸菌饮料不在此列——它们的体系是稳定的，加柠檬没问题。）');
+      add(97, 'warn', '⚠️ 这杯的 pH 估计约 ' + a.ph.toFixed(1) + '，' + a.dairyName
+        + ' 可能结块或分层。可以先取少量按原比例混合，观察质地再调整杯。');
 
-    /* "这杯没经过冰"——注意不能说成"没有冰"：
-       马天尼是马天尼杯里没有冰，但它是搅拌出来的，做过冰了。
-       只有"兑和、又没放冰"才是真的从头到尾没碰过冰。 */
-    if (!a.hasIce && !a.isHot && a.abv > 12 && a.prepDil <= 0)
-      add(96, 'warn', '这杯从头到尾没碰过冰（兑和 + 不放冰），现在就是常温的。'
-        + '同一杯酒降到 10-15℃ 之后，甜味会收、香气会打开，差别比换一瓶酒还大。'
-        + '便利店的冰杯加一个泡沫保温箱就能解决；或者换成「搅拌 Stir」再倒进来。');
+    /* 兑和且杯中无冰时，温度仍取决于材料。搅拌后滤冰是另一种情况。 */
+    if (state.method === 'build' && !a.hasIce && !a.isHot && a.abv > 12)
+      add(96, 'tip', '当前按兑和且杯中不留冰计算。出杯温度取决于材料温度，想喝凉一点可以先冷藏材料。');
 
-    /* 冷饮倒进马克杯：容器本身不加热，只是这只杯子按定义没有冰。
-       提醒一句就够了，不扣分——杯子只是容器，用户有自己的理由。 */
+    /* 冷饮倒进马克杯：当前模型按杯中不留冰计算。 */
     if (!a.isHot && glassOf(state.glass).hot && a.nItems > 0)
-      add(72, 'tip', '马克杯是热饮杯，冷饮放进去不会有冰。想要冰镇的话，'
-        + '换高球杯 / 古典杯 / 马天尼杯；不在意就继续用，不影响分数。');
+      add(72, 'tip', '选马克杯时按杯中不留冰计算。如果实际用了冰，可以换成相近容量的带冰杯型来估算。');
 
     /* 温度这条线：材料是冰的还是常温的，冰化掉多少完全不一样 */
     if (a.iceMass > 0 && a.meltIce >= 25)
-      add(95, 'warn', '这些材料会把冰化掉约 ' + a.meltIce + 'ml——你的材料大多是常温的（'
-        + tempMixText(a.tempMix) + '）。' + Math.round(a.meltIce) + 'ml 水直接进了这杯酒。'
-        + '把基酒整瓶放冷冻室、饮料买冷藏的，同样的配方能少掉一大半水。');
+      add(95, 'tip', '按所选温度（' + tempMixText(a.tempMix) + '）和冰量，倒入时预计化出约 '
+        + a.meltIce + 'ml 水。想减少这部分稀释，可以试试预冷材料。');
     else if (a.iceMass > 0 && a.meltRoom - a.meltIce >= 25)
-      add(74, 'tip', '这杯只化掉约 ' + a.meltIce + 'ml 冰（' + tempMixText(a.tempMix)
-        + '）。材料全放常温的话会化掉 ' + a.meltRoom + 'ml——基酒放冷冻、饮料买冷藏的，'
-        + '就是少掉这 ' + (a.meltRoom - a.meltIce) + 'ml 水的办法。');
+      add(74, 'tip', '按所选温度（' + tempMixText(a.tempMix) + '），倒入时预计化出约 '
+        + a.meltIce + 'ml 水。若材料全按常温计算，估计约 ' + a.meltRoom + 'ml。');
 
-    /* 基酒的温度：马天尼、古典这类烈酒向的酒，酒吧会把基酒整瓶放冷冻 */
+    /* 烈酒向的配方，可以用温度标签对照两种化水估算。 */
     if (!a.isHot && !a.neatPour && a.hasBase && a.abv >= 20 && a.baseTemp === 'room'
         && (a.hasIce || glassOf(state.glass).ice === 'chilled'))
-      add(90, 'tip', '「' + a.baseName + '」现在是常温的。马天尼、古典这类烈酒向的酒，'
-        + '酒吧会把基酒整瓶放冷冻室：同样搅二十秒，冷冻基酒化出来的水少一大截，'
-        + '入口更利落、香气也更收得住。把这一行的温度标签点到「冷冻」就能看到差别'
-        + '（结构分里也算这一条）。');
-    else if (!a.neatPour && a.baseTemp === 'frozen' && a.abv >= 20 && a.prepDilRoom > 0)
-      add(60, 'ok', '基酒是冷冻的：这杯摇壶里只加了约 ' + Math.round(a.prepDil)
-        + 'ml 水，而常温基酒要加约 ' + Math.round(a.prepDilRoom)
-        + 'ml。少掉的这些水就是酒吧把基酒放冷冻的原因——更烈、但不呛。');
+      add(90, 'tip', '「' + a.baseName + '」按常温计算。预冷材料可能减少调制时的化水量。'
+        + '可以切换温度标签，对照不同设置下的估算。');
+    else if (!a.neatPour && a.baseTemp === 'frozen' && a.abv >= 20 && Math.round(a.prepDilRoom) > Math.round(a.prepDil))
+      add(60, 'tip', '按「' + a.baseName + '」冷冻的设置，摇和 / 搅拌时预计化出约 ' + Math.round(a.prepDil)
+        + 'ml 水。若所有材料按常温计算，估计约 ' + Math.round(a.prepDilRoom) + 'ml。');
 
-    /* 滤冰的杯子配兑和：这一步物理上不成立 */
+    /* 滤冰出杯常见于摇和或搅拌，提醒用户核对实际做法。 */
     if (state.method === 'build' && glassOf(state.glass).ice === 'chilled' && !a.isHot && a.nItems >= 2)
-      add(93, 'warn', '「' + glassOf(state.glass).name + '」是用来装滤冰之后的酒的杯子，'
-        + '但做法选的是「兑和」——这样既没有冰也不会稀释。点上面的做法换成'
-        + '「搅拌 Stir」或「摇和 Shake」，酒才会是冰的。');
+      add(93, 'warn', '「' + glassOf(state.glass).name + '」常用于滤冰后出杯'
+        + '。当前选的是「兑和」，工具按杯中不留冰、没有调制化水计算。'
+        + '如果配方需要先摇和或搅拌，请按实际做法切换设置。');
 
     /* 双料不看甜酸——它的尺子是"酒 : 辅料"，甜酸建议会把人带偏（曼哈顿减味美思反而降分） */
     if (!classic && balanceNeedsAttention && balance.mode === 'duo' && a.modMl > 0 && a.baseMl > 0) {
@@ -7648,7 +7614,7 @@ var qrcode = function() {
         + '如果喜欢现在的浓淡，也可以把口味改成「清淡」。');
 
     if (!classic && f.bitter < 2 && f.spice < 3 && a.nItems >= 2)
-      add(84, 'tip', '香气还差一层。加一条橙皮（在杯口上方拧一下喷出皮油）或者 2 滴苦精——这是投入最小、提升最明显的一步。');
+      add(84, 'tip', '按风味估值，这杯的苦味和香料感较轻。想试柑橘香，可以另取一小份，挤一点橙皮油对比。');
 
     /* 杯型和浓度明显不搭：不扣分了（见 SCORING.md），但该说一句。
        阈值故意放宽到 1.6 倍 / 0.5 倍——只在"真的离谱"时才提，
@@ -7657,38 +7623,35 @@ var qrcode = function() {
     if (!a.isHot && a.hasBase && a.abv > 0
       && (a.abv > gNow.hi * 1.6 || a.abv < gNow.lo * 0.5))
       add(70, 'tip', '「' + gNow.name + '」平时装的酒大概 ' + gNow.lo + '-' + gNow.hi
-        + '%，你这杯 ' + a.abv.toFixed(1) + '%。不是错——家里就这一只杯子照样能喝，'
-        + '只是想让它更像该有的样子，换个杯型更对。（杯子不再影响打分，只提醒。）');
+        + '%，你这杯预估 ' + a.abv.toFixed(1) + '%。选杯时也可以考虑容量、冰量和出杯方式。');
 
     if (!classic && f.body > 15 && f.acid < 3 && !a.hasFizzIng) {
       add(80, 'tip', '按风味估值，这杯酒体偏厚。若想轻一点，'
         + ingredientAdjustment(flavorWeight('body'), -1));
     }
 
-    if (f.fizz >= 10 && a.abv >= 7 && a.abv <= 14)
-      add(78, 'ok', '结构很正：气泡、稀释、酒精度都在标准高球的区间里，搅的时候轻一点就行。');
+    if (balance.mode === 'highball' && balance.direction === 'ok' && f.fizz >= 10 && a.abv >= 7 && a.abv <= 14)
+      add(78, 'tip', '酒体和稀释物的比例在长饮参考范围内。喜欢气泡感的话，兑和时可以轻搅。');
 
-    if (!classic && a.juiceMl > 5 && f.acid < 3 && a.nItems >= 2)
-      add(76, 'tip', '果汁的甜很容易被误判成「好喝」。挤 5ml 柠檬汁进去，果味会立刻亮起来。');
+    if (!classic && !a.dairyFat && a.juiceMl > 5 && f.acid < 3 && a.nItems >= 2)
+      add(76, 'tip', '按风味估值，果汁的酸味较轻。想试更鲜明的酸味，可以另取一小份，加少量柠檬汁对比。');
 
     if (!classic && a.liquid > 0 && a.liquid < 70 && (longDrink || a.abv < 15) && a.nItems >= 2)
-      add(74, 'warn', '杯子里只有 ' + Math.round(a.liquid) + 'ml，量太少了。补冰和气泡水，让总液量到 120ml 左右才够喝。');
+      add(74, 'tip', '当前材料的液体量约 ' + Math.round(a.liquid) + 'ml。想做大一点，可以按原比例增加用量，再确认杯子装得下。');
 
     var gsel = glassOf(state.glass);
     if (a.liquid > liquidMaxFor(gsel))
-      add(88, 'warn', '液体 ' + Math.round(a.liquid) + 'ml 装不进「' + gsel.name + '」——这只杯子能加的液体上限是 '
-        + liquidMaxFor(gsel) + 'ml（总容量 ' + gsel.cap + 'ml，冰占掉一部分、还要留空间）。'
-        + ' 只是个提醒：如果你手上那只杯子比这个大，直接忽略；不然就把材料按比例缩小，或者换个大杯子。');
+      add(88, 'warn', '按所选杯型和冰量估算，约 ' + Math.round(a.liquid) + 'ml 液体可能装不进「'
+        + gsel.name + '」，建议液体上限约 ' + liquidMaxFor(gsel) + 'ml。'
+        + '可以对照手上杯子的实际容量，必要时换大杯或按比例减量。');
     var dil = dilutionInfo(a);
     if (a.hasBase && !a.isHot && a.liquid > 0 && (dil.level === '中' || dil.level === '低'))
       add(84, 'tip', dil.msg);
 
-    /* 浓缩液倒多了要拦一下：这类东西按"汁"的量倒会又酸又甜到发苦 */
-    /* 糖 + 酸 的总量超过所有经典配方的上限：不是比例问题，是整体太浓 */
+    /* 糖和酸同时集中时，提示按实际口感调整。 */
     if ((balance.mode === 'sour' || balance.mode === 'estimate')
         && balanceNeedsAttention && a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
-      add(88, 'warn', '这杯的「糖 + 酸」总量是 ' + (a.fd.sugar + a.fd.acid).toFixed(0)
-        + '，已经超过全部 44 个经典配方的上限（41）——比例可能是对的，但整体太浓，喝起来又齁又刺激。'
+      add(88, 'tip', '按风味估值，这杯的甜和酸整体比较集中。若尝起来也偏浓，'
         + ingredientAdjustment(function (g, amt) {
           return amt / g.def * ((g.f.sugar || 0) + (g.f.acid || 0)) * (g.unit === '滴' ? DASH_WEIGHT : 1);
         }, -1));
@@ -7697,8 +7660,8 @@ var qrcode = function() {
       var g = BY_ID[id];
       if (!g || !g.concentrate || amt <= g.doseMax) return;
       add(89, 'warn', '「' + g.name + '」是浓缩液（' + g.concentrate + '），你倒了 ' + Math.round(amt)
-        + 'ml——已经超过建议上限 ' + g.doseMax + 'ml。它 1ml 顶 4ml 稀释后的柠檬水，按柠檬汁的量倒会浓得发齁。'
-        + '减到 ' + Math.round(g.doseMax * 0.6) + 'ml 左右，或者先按 1:4 兑好水再当柠檬汁用。');
+        + 'ml，超过这份材料档案的建议量 ' + g.doseMax + 'ml，酸甜味可能偏重。'
+        + '如果想调淡些，下次可以从约 ' + Math.round(g.doseMax * 0.6) + 'ml 试起，或参考瓶身的稀释说明。');
     });
 
     if (!classic && a.nItems === 2 && a.nNonIce === 2)
@@ -7708,15 +7671,15 @@ var qrcode = function() {
       add(85, 'tip', '这杯保留了经典配方的材料组成，无需为了增加层次补酸、补气泡或凑材料。先尝一口；如果符合你的口味，就无需调整；想微调时，只调整原有材料的比例。');
 
     if (a.abv >= 10 && a.abv <= 22 && a.hasIce && f.bitter > 2 && f.acid > 4)
-      add(66, 'ok', '酸甜、苦味、稀释都有了，闻起来应该相当不错。');
+      add(66, 'tip', '按风味估值，这杯酸味和苦味都比较明显。可以先按原比例试做。');
 
     if (a.abv >= 25 && a.hasIce && f.bitter > 2 && !a.hasDairy)
-      add(64, 'ok', '搅拌型的烈酒：冰越大越好，化得慢，味道才不会被水冲淡。倒好后让它在杯里静置一分钟再喝。');
+      add(64, 'tip', '想让杯中的冰化得慢一些，可以试试大冰块。实际稀释也取决于冰量、温度和放置时间。');
 
     if (!out.length) {
       var top = DIMS.map(function (d) { return { name: d.name, v: f[d.k] / d.ref }; })
         .sort(function (x, y) { return y.v - x.v; })[0];
-      add(10, 'ok', '这套配比没有明显短板，主导风味是「' + top.name +
+      add(10, 'tip', '按风味估值，这杯比较突出的味道是「' + top.name +
         '」。如果符合你的口味，就无需调整。');
     }
 
@@ -7983,11 +7946,11 @@ var qrcode = function() {
     if (m) m.textContent = myRecipes.length;
   }
   var SIDE_TIPS = [
-    '冰越大化得越慢；便利店冰杯别把冰敲碎。',
-    '基酒放冷冻、饮料买冷藏，同一杯能少化 20-30ml 水。',
+    '想让冰化得慢些，可以试试大冰块。实际化水还会随冰量和室温变化。',
+    '预冷材料可能减少化水。切换温度标签，可以对比同一杯的估算。',
     '味美思开瓶要冷藏；没冰箱就买小瓶。',
     '酸和糖一起加，往往比只加糖更圆。',
-    '摇之前先尝一口混合液（有生蛋就别尝），太酸补糖、太甜补柠檬；摇完再尝一次看稀释。'
+    '想微调经典配方，可以先按原比例做，再依据口感小幅调整原有材料。'
   ];
   var sideTipIndex = -1;
   function renderSideTip(step) {
@@ -8056,7 +8019,7 @@ var qrcode = function() {
           : (single ? '这只是材料，不是一杯酒' : band[1]));
     document.getElementById('verdictText').textContent = empty
       ? '从下面「材料库」随便点两样开始，风味图和评分会实时跟着变。'
-      : (neat ? neatDescribe(a) + '加一点气泡水或一条柠檬皮，它才会变成一杯酒。'
+      : (neat ? '按风味估值，' + neatDescribe(a)
         : (single
           ? '杯子里只有「' + a.singleName + '」。它本身是材料，不是调酒——给它加一份基酒（威士忌、朗姆、伏特加、金酒都行）和一点酸，它才变成一杯酒。'
           : band[2]));
@@ -8174,9 +8137,10 @@ var qrcode = function() {
     /* 化水容忍度：不参与打分，只告诉你会怎么变，加不加冰由你判断 */
     var dil = dilutionInfo(a);
     document.getElementById('diluteBox').innerHTML = empty ? '' :
-      '<div class="dil-title">冰化开会怎么样　<b class="dil-' + (dil.level === '高' ? 'hi' : dil.level === '中' ? 'mid' : dil.level === '低' ? 'lo' : 'none')
-      + '">容忍度 ' + dil.level + '</b>　<span class="dil-num">' + esc(dil.short) + '</span>'
-      + (a.meltIce > 0 ? '<span class="dil-melt">倒入即化 ' + a.meltIce + 'ml</span>' : '')
+      '<div class="dil-title">预计化水　' + (dil.level ? '<b class="dil-'
+        + (dil.level === '高' ? 'hi' : dil.level === '中' ? 'mid' : 'lo') + '">容忍度 ' + dil.level + '</b>　' : '')
+      + '<span class="dil-num">' + esc(dil.short) + '</span>'
+      + (a.meltIce > 0 ? '<span class="dil-melt">倒入约 +' + a.meltIce + 'ml</span>' : '')
       + '</div>'
       + '<p class="dil-msg">' + esc(dil.msg) + '</p>';
 
@@ -8246,7 +8210,7 @@ var qrcode = function() {
     if (!box) return;
     if (!a.liquid) { box.innerHTML = ''; return; }
 
-    var later = meltFor(glassOf(state.glass));      /* 放着十几分钟还会再多这些 */
+    var later = a.iceMass > 0 ? meltFor(glassOf(state.glass)) : 0;
     var total = a.finalVol;
     var den = total > 0 ? total : 1;
     var segs = [
@@ -8274,7 +8238,7 @@ var qrcode = function() {
         }).join('') +
         '<span class="mb-key mb-total">合计<b>' + Math.round(total) + 'ml</b></span>' +
         (later > 0
-          ? '<span class="mb-key mb-later">放着十几分钟还会再多<b>' + later + 'ml</b>（→ '
+          ? '<span class="mb-key mb-later">室温十几分钟预计再增<b>约 ' + later + 'ml</b>（→ 约 '
             + Math.round(total + later) + 'ml）</span>'
           : '') +
       '</div>';
@@ -11395,7 +11359,7 @@ var qrcode = function() {
     g.fillStyle = SHARE_C.muted; g.font = '400 30px ' + SHARE_FONT;
     g.textAlign = 'center';
     g.fillText(s.glass || '', rcx, rcy + 232);
-    g.fillText(Math.round(s.abv || 0) + '% vol', rcx, rcy + 274);
+    g.fillText('预估 ' + Math.round(s.abv || 0) + '% vol', rcx, rcy + 274);
     g.textAlign = 'left';
 
     /* 做法：整宽放在两栏下面 */
