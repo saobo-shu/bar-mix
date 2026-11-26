@@ -3032,15 +3032,19 @@ console.log('\n--- 配方码 ---');
   if (!same) bad('配方码', '粘回来和原杯不一致：' + JSON.stringify(before) + ' vs ' + JSON.stringify(after));
 
   /* 从一坨聊天记录里也要认得出来（前后有别的话、甚至是整条链接） */
-  const noisy = '你看这杯好喝 ' + code + ' 试试';
+  const noisy = '我用的是「' + code + '」，可以试试';
   const noisyOk = B.code.parse(noisy).ok;
-  const urlOk = B.code.parse('https://saobo-shu.github.io/bar-mix/?r=' + code).ok;
+  const urlOk = B.code.parse('https://saobo-shu.github.io/bar-mix/?r=' + code + '&from=chat').ok;
   console.log('  ' + (noisyOk && urlOk ? '✅' : '❌') + ' 夹在聊天记录里、或者整条链接粘进来都认得');
   if (!noisyOk || !urlOk) bad('配方码', '从长文本里认不出配方码');
 
   /* 乱码要拦住，不能悄悄装出一杯似是而非的酒 */
   const junk = ['', '你好', 'BM1', 'BM1-rocks-half-stir', 'BM1-不存在的杯子-half-stir-bourbon.45',
     'BM1-rocks-half-stir-bourbon.-5', 'BM1-rocks-half-stir-nobody.45'];
+  const amountPrefix = 'BM1-rocks-half-stir-bourbon.';
+  junk.push(...['45oops', '45.2.3', '45/2', '45+2', '45,5', '4e1', '0', '2001', '45-', '45-lemon.-5']
+    .map(amount => amountPrefix + amount));
+  junk.push(amountPrefix + '45-nosuchdrink.3oops');
   const passed = junk.filter(s => B.code.parse(s).ok);
   console.log('  ' + (passed.length ? '❌' : '✅') + ' 乱码 / 缺料 / 量不对的一律拒绝，试了 ' + junk.length + ' 种');
   if (passed.length) bad('配方码', '这些不该通过却通过了：' + JSON.stringify(passed));
@@ -3073,6 +3077,65 @@ console.log('\n--- 配方码 ---');
   console.log('  ' + (okEmpty ? '✅' : '❌') + ' 空杯子时提示"把别人的码粘进来"');
   if (!okEmpty) bad('配方码', '空杯子时的提示不对：' + emptyMsg);
   B.code.load(code); B.load([]);
+})();
+
+console.log('\n--- 整杯替换后不残留上一杯的配方信息 ---');
+(function () {
+  const martini = global.__REF.findIndex(r => r.zh === '马天尼');
+  const sour = global.__REF.findIndex(r => r.zh === '威士忌酸');
+  const sourPreset = global.__PRESETS.findIndex(p => p.name === '威士忌酸');
+  const imported = 'BM1-rocks-full-build-bourbon.45-coke.150';
+  const state = B.state;
+  const cup = () => JSON.stringify(Array.from(state.cup));
+  const transientCleared = () => !Object.keys(state.open).length && !state.swapOpen && els.toast.hidden;
+  const missingCleared = () => !state.refMiss.length && !state.refNotStocked.length;
+  function fromMartini() {
+    state.have = {};
+    B.have.load(martini);
+    state.open[Array.from(state.cup.keys())[0]] = 1;
+    state.swapOpen = true;
+    if (state.recipeFamily !== 'duo' || !state.refMiss.length) bad('换杯状态', '上一杯的测试条件不完整');
+  }
+
+  fromMartini();
+  const oldCup = cup(), oldNote = els.recipeNote.innerHTML;
+  if (B.code.load(imported.replace('coke.150', 'coke.150oops')).ok || cup() !== oldCup
+      || state.recipeName !== '马天尼' || els.recipeNote.innerHTML !== oldNote || !state.swapOpen)
+    bad('换杯状态', '无效配方码动了当前杯子');
+
+  if (!B.code.load(imported).ok || state.recipeName || state.recipeSub || state.recipeTip || state.recipeFamily
+      || !missingCleared() || !transientCleared() || els.recipeNote.innerHTML || B.share.specFromCup().name !== '我的特调'
+      || /原来是/.test(els.famLine.textContent)) bad('换杯状态', '配方码导入后仍带着上一杯的名字、备注、家族或界面状态');
+
+  fromMartini();
+  B.clear();
+  B.code.load(imported);
+  const importedCup = cup();
+  fire({ toastUndo: '1' });
+  if (cup() !== importedCup || !transientCleared()) bad('换杯状态', '上一杯的撤销可以改掉新导入的杯子');
+
+  fromMartini();
+  fire({ menuLoad: String(sour) });
+  if (state.recipeName !== '威士忌酸' || state.recipeFamily !== B.familyOf(B.analyze()).id
+      || !missingCleared() || !transientCleared() || /原来是/.test(els.famLine.textContent))
+    bad('换杯状态', '酒单装杯仍在用上一杯的家族或界面状态');
+
+  fromMartini();
+  fire({ preset: String(sourPreset) });
+  if (state.recipeName !== '威士忌酸' || !missingCleared() || !transientCleared())
+    bad('换杯状态', '预设卡片没有走统一的整杯替换流程');
+
+  B.code.load(imported);
+  const mineIndex = B.menu.mine().length;
+  B.menu.save('换杯测试特调');
+  fromMartini();
+  fire({ mineLoad: String(mineIndex) });
+  if (state.recipeName !== '换杯测试特调' || state.recipeSub !== '我的特调' || state.recipeTip || state.recipeFamily
+      || !missingCleared() || !transientCleared() || cup() !== importedCup || /原来是/.test(els.famLine.textContent))
+    bad('换杯状态', '打开我的特调后仍残留上一杯的信息');
+  B.menu.del(mineIndex);
+  B.load([]);
+  console.log('  已核对酒单、预设、特调、配方码及换杯后旧撤销失效');
 })();
 
 /* ---- 分享链接 / 二维码带这杯 ---- */

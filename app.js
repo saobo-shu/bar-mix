@@ -195,6 +195,7 @@
       recipeName: '',
       recipeSub: '',
       recipeTip: '',
+      recipeFamily: '',
       refMiss: [],
       /* 参考本写了、本库确实没有的那几样（按参考本装杯时只能拿替代品顶） */
       refNotStocked: []
@@ -2515,11 +2516,11 @@
   function loadRefRecipe(i, useHave) {
     var r = REF_RECIPES[i];
     if (!r) return;
+    beginCupReplacement();
     /* 酒单里点「装进杯子」= 原配方；手边有什么点进来才用你的材料/替代。
        临时清空 have 让 resolveNeedId 选标准代表瓶和原配方材料。 */
     var savedHave = state.have;
     if (!useHave) state.have = {};
-    state.cup.clear();
     r.needs.forEach(function (nd) {
       var id = resolveNeedId(nd.need);
       if (!id || !BY_ID[id]) return;
@@ -2539,14 +2540,12 @@
     state.taste = tasteForAbv(ra0.abv);
     /* 记下这杯原本属于哪个家族——用户加了苏打水之后要能说"换家族了" */
     state.recipeFamily = familyOf(ra0).id;
-    forgetRecipe();
-    state.recipeName = r.zh;
-    state.recipeSub = r.en || '';
+    state.recipeName = recipeName(r);
+    state.recipeSub = r.zh ? (r.en || '') : '';
     state.recipeTip = r.note || '';
     state.refMiss = missingOf(r).map(needLabel);
     /* 参考本里本库确实没有的那几样——杯子下面要说清楚，装进去的是替代品 */
     state.refNotStocked = r.needs.map(notStockedName).filter(function (x) { return !!x; });
-    state.swapOpen = false;
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
     var anchor = document.getElementById('resultAnchor');
@@ -3360,16 +3359,15 @@
   function presetLoad(i) {
     var p = PRESETS[i];
     if (!p) return;
-    state.cup.clear();
+    beginCupReplacement();
     p.items.forEach(function (it) { state.cup.set(it[0], it[1]); });
     if (p.glass) state.glass = p.glass;
     state.iceLevel = glassOf(state.glass).ice === 'inglass' ? 'full' : 'none';
     state.method = PRESET_METHOD[p.name] || 'build';
-    state.taste = tasteForAbv(analyze().abv);
-    state.refMiss = [];
-    state.refNotStocked = [];
+    var a = analyze();
+    state.taste = tasteForAbv(a.abv);
+    state.recipeFamily = familyOf(a).id;
     state.recipeName = p.name; state.recipeSub = p.sub; state.recipeTip = p.tip || '';
-    state.swapOpen = false;
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
   }
@@ -3378,7 +3376,7 @@
   function loadMyRecipe(i) {
     var m = myRecipes[i];
     if (!m) return;
-    state.cup.clear();
+    beginCupReplacement();
     (m.items || []).forEach(function (it) {
       if (BY_ID[it[0]]) state.cup.set(it[0], it[1]);
     });
@@ -3386,7 +3384,6 @@
     if (m.ice) state.iceLevel = m.ice;
     if (m.method) state.method = m.method;
     if (m.taste) state.taste = m.taste;
-    forgetRecipe();
     state.recipeName = m.name; state.recipeSub = '我的特调';
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
@@ -3606,6 +3603,16 @@
   function forgetRecipe() {
     state.recipeName = ''; state.recipeSub = ''; state.recipeTip = '';
     state.refMiss = []; state.refNotStocked = [];
+    state.recipeFamily = '';
+  }
+
+  /* 整杯替换时，上一杯的配方、展开项和撤销操作一起失效。 */
+  function beginCupReplacement() {
+    state.cup.clear();
+    forgetRecipe();
+    state.open = {};
+    state.swapOpen = false;
+    hideToast();
   }
 
   /* 加料反馈：底部一条，告诉用户刚加了多少；带撤销，撤销时连配方备注一起还原 */
@@ -3894,28 +3901,7 @@
     }
 
     if (t.dataset.preset) {
-      var p = PRESETS[+t.dataset.preset];
-      forgetRecipe();
-      state.cup.clear();
-      p.items.forEach(function (it) { state.cup.set(it[0], it[1]); });
-      /* 配方自带杯型：干马天尼配马天尼杯，高球配高球杯 */
-      if (p.glass) state.glass = p.glass;
-      state.iceLevel = glassOf(state.glass).ice === 'inglass' ? 'full' : 'none';
-      /* 配方也自带做法：兑和 / 搅拌 / 摇和。这一步以前漏了，
-         于是点"萨泽拉克"出来的是兑和——35 度，比实际的 31 度烈。 */
-      state.method = PRESET_METHOD[p.name] || state.method;
-      /* 口味也跟着这杯的度数走（见 tasteForAbv），不然点马天尼一进来就被判"太烈" */
-      var pa0 = analyze();
-      state.taste = tasteForAbv(pa0.abv);
-      /* 记下这杯原本属于哪个家族：之后用户往里面加苏打水，就能说"换家族了" */
-      state.recipeFamily = familyOf(pa0).id;
-      /* 备注挪到杯子下面显示（用户说挤在卡片里太乱） */
-      state.recipeName = p.name; state.recipeSub = p.sub; state.recipeTip = p.tip || '';
-      /* 点预设卡片 = 换成这一杯，上一杯参考本的“还缺 / 替代品”不能留在这儿 */
-      state.refMiss = []; state.refNotStocked = [];
-      state.swapOpen = false;
-      renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
-      renderMethodPick(); renderTastePick();
+      presetLoad(+t.dataset.preset);
       setPage('bar', true);
       document.getElementById('resultAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -4514,7 +4500,8 @@
      用「-」隔开每一样材料，整串都是网址里能直接用的字符，粘到哪都不会坏。
      --------------------------------------------------------- */
   var CODE_VER = 'BM1';
-  var CODE_RE = /BM1(?:-[A-Za-z0-9_.]+)+/;
+  /* 先取出聊天或链接里的整个候选码，再校验各段。保留 /、+ 等字符以便拒绝坏用量。 */
+  var CODE_RE = /BM1-(?:[^\s&?#<>"'()[\]{},:;!，。！？、；：“”‘’（）【】《》「」『』]|,(?=\d))*/;
 
   function makeRecipeCode() {
     var items = [];
@@ -4568,8 +4555,9 @@
 
   /* 不认识的杯子/冰量/做法一律拒绝——宁可报错，也不要装出一杯似是而非的酒。
      材料不认识就跳过，但会在 missing 里报出来，让用户知道少了什么。 */
-  function parseRecipeCode(txt) {
-    var m = String(txt || '').match(CODE_RE);
+  function parseRecipeCode(txt, exact) {
+    var input = String(txt || '').trim();
+    var m = exact ? /^BM1-\S*$/.exec(input) : input.match(CODE_RE);
     if (!m) return { ok: false, why: '这看着不是配方码' };
     var f = m[0].split('-');
     if (f.length < 5) return { ok: false, why: '配方码不完整' };
@@ -4583,10 +4571,12 @@
     var cup = [], missing = [];
     for (var i = 4; i < f.length; i++) {
       var dot = f[i].indexOf('.');
-      if (dot <= 0) return { ok: false, why: '材料写坏了：' + f[i] };
-      var id = f[i].slice(0, dot), amt = parseFloat(f[i].slice(dot + 1));
-      if (!BY_ID[id]) { missing.push(id); continue; }
-      if (!isFinite(amt) || amt <= 0 || amt > 2000) return { ok: false, why: '用量不像话：' + f[i] };
+      var id = f[i].slice(0, dot), amountText = f[i].slice(dot + 1);
+      if (dot <= 0 || !/^[A-Za-z0-9_]+$/.test(id)) return { ok: false, why: '材料写坏了：' + f[i] };
+      var amt = Number(amountText);
+      if (!/^\d+(?:\.\d+)?$/.test(amountText) || !(amt > 0 && amt <= 2000))
+        return { ok: false, why: '用量不像话：' + f[i] };
+      if (!Object.prototype.hasOwnProperty.call(BY_ID, id)) { missing.push(id); continue; }
       cup.push([id, amt]);
     }
     if (!cup.length) return { ok: false, why: '这个码里没有本库认识的材料' };
@@ -4594,17 +4584,14 @@
   }
 
   /* 装进杯子：整杯替换，并把页面切到调酒台 */
-  function applyRecipeCode(txt) {
-    var p = parseRecipeCode(txt);
+  function applyRecipeCode(txt, exact) {
+    var p = parseRecipeCode(txt, exact);
     if (!p.ok) return p;
-    state.cup.clear();
+    beginCupReplacement();
     p.cup.forEach(function (it) { state.cup.set(it[0], it[1]); });
     state.glass = p.glass;
     state.iceLevel = p.ice;
     state.method = p.method;
-    /* 上一杯留下的展开状态和"换基酒"面板要清干净 */
-    state.open = {};
-    state.swapOpen = false;
     renderAll();
     setPage('bar', true);
     return p;
@@ -4684,7 +4671,7 @@
     if (!m) return;
     var code = m[1];
     try { code = decodeURIComponent(code); } catch (e) { /* 已经解码过就算了 */ }
-    applyRecipeCode(code);
+    applyRecipeCode(code, true);
   })();
 
   /* 调试 / 二次开发用：在浏览器控制台可以访问 window.BarMix */
@@ -5165,7 +5152,7 @@
                abv: +a.abv.toFixed(1), liquid: Math.round(a.liquid) };
     },
     load: function (items) {
-      state.cup.clear();
+      beginCupReplacement();
       (items || []).forEach(function (it) { state.cup.set(it[0], it[1]); });
       renderCup(); renderResult(); renderLib();
       return this.scores();
