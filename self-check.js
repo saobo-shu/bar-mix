@@ -84,7 +84,7 @@ function bad(tag, msg) {
    之前这里无脑返回 dataset，于是"只认 <button>"那个 bug 测不出来。 */
 function fire(dataset, tag) {
   const click = global.document._handlers.click;
-  const el = { tagName: (tag || 'button').toUpperCase(), dataset: dataset };
+  const el = { tagName: (tag || 'button').toUpperCase(), dataset: dataset, setAttribute() {} };
   el.closest = function (sel) {
     const parts = sel.split(',').map(function (s) { return s.trim(); });
     for (const p of parts) {
@@ -256,7 +256,8 @@ console.log('\n--- 空杯入口 / 加料反馈 / 小杯子摘要 ---');
   const mini = els.miniCup ? els.miniCup.innerHTML : '';
   const okMini = !!els.miniCup && els.miniCup.hidden === false
     && mini.indexOf('杯子里') >= 0 && mini.indexOf('样') >= 0
-    && mini.indexOf('ml') >= 0 && mini.indexOf('%') >= 0 && mini.indexOf('回到杯子') >= 0;
+    && mini.indexOf('ml') >= 0 && mini.indexOf('%') >= 0 && mini.indexOf('data-goto-cup') >= 0
+    && mini.indexOf('data-goto-result') >= 0;
   console.log('  ' + (okMini ? '✅' : '❌') + ' 小杯子摘要跟着更新：'
     + mini.replace(/<[^>]+>/g, ''));
   if (!okMini) bad('加料反馈', '小杯子摘要没更新：' + mini);
@@ -329,6 +330,25 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   const honestVerdict = /按当前设置估算/.test(verdictText) && /尝一口/.test(verdictText);
   console.log('  ' + (honestVerdict ? '✅' : '❌') + ' 高分评语不再说"可以拿去卖"');
   if (!honestVerdict) bad('文案', '高分评语没有留"你自己尝一口"的余地');
+
+  B.load([]);
+  if (!els.resultContent.hidden || els.resultEmpty.hidden || !els.topScoreChip.hidden || !els.sideCup.hidden
+      || !els.cupMetrics.hidden || !els.saveBtn.hidden || els.codeBtn.textContent !== '导入配方码')
+    bad('工作台', '空杯状态暴露占位分数或藏起导入入口');
+  fire({ startSour: '1' });
+  if (els.resultContent.hidden || !els.resultEmpty.hidden || els.cupMetrics.hidden || els.topScoreChip.hidden
+      || els.resultHeading.textContent !== '威士忌酸' || !els.resultFlavors.textContent.includes('风味估算')
+      || !els.cupSettingsSummary.textContent.includes('摇和') || els.saveBtn.hidden)
+    bad('工作台', '首页试做没有装杯或切换成有结果状态');
+  B.state.glass = 'highball'; B.state.iceLevel = 'full'; B.state.method = 'shake';
+  B.load([['gin', 40], ['tonic', 90]]);
+  if (!els.advice.innerHTML.includes('不能进摇壶') || els.adviceExtra.innerHTML.includes('不能进摇壶'))
+    bad('工作台', '操作警告藏进了折叠区');
+  document.getElementById('barGuide').hidden = true;
+  fire({ toggleGuide: '1' });
+  if (els.barGuide.hidden) bad('工作台', '怎么用按钮不能展开说明');
+  fire({ toggleGuide: '1' });
+  if (!els.barGuide.hidden) bad('工作台', '怎么用按钮不能收起说明');
 
   /* B&B / XYZ 没有中文名，收藏必须用 recipeName（英文名），不能存空字符串 */
   B.menu.reset();

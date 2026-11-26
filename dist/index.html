@@ -178,6 +178,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 .scorechip { display: flex; align-items: center; gap: 9px; flex: none; }
+.scorechip[hidden], .sidecup[hidden], #page-bar [hidden] { display: none; }
 .mini { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
 .mini i { display: block; width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--amber), rgba(224, 163, 92, .25)); }
 .chipScore { text-align: right; line-height: 1.15; }
@@ -489,7 +490,7 @@ main {
   padding: 0 2px; font-size: 11.5px; white-space: nowrap;
 }
 /* 从空杯入口/小杯子摘要跳过去时，别让 sticky 顶栏盖住标题 */
-#cupPanel, #libPanel, #havePanel { scroll-margin-top: 72px; }
+#cupPanel, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
 @media (max-width: 979px) {
   .minicup { top: 60px; }
 }
@@ -643,7 +644,6 @@ details.panel:not([open]) { padding-bottom: 13px; }
 
 /* ---------------- 杯子 ---------------- */
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 11px; }
-.head-acts { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
 
 /* ---------------- 杯子：选择 + 预览图 ---------------- */
 .glasspick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -864,8 +864,6 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .ghost:active { color: var(--text); border-color: var(--muted); }
 
 .empty { color: var(--muted); font-size: 13px; margin: 4px 0 2px; }
-.empty-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.empty-acts .ghost { padding: 6px 12px; }
 
 /* ---------------- 结果 ---------------- */
 .result-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -898,7 +896,6 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .sb-v { width: 24px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .advice { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.adv-title { font-size: 11.5px; color: var(--muted); padding: 0 0 1px 2px; }
 .adv {
   font-size: 12.5px; line-height: 1.55; padding: 9px 11px 9px 12px;
   border-radius: 10px; border-left: 3px solid var(--amber);
@@ -1056,6 +1053,137 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   .st-v { font-size: 15px; }
 }
 
+/* 调酒工作台 */
+#page-bar {
+  --bar-accent-ink: #4d2d06;
+  --bar-fill: #f2e6d3;
+  --bar-stage: #f4eee4;
+  --bar-primary: #83530f;
+  --bar-primary-ink: #fffaf2;
+  gap: 18px;
+}
+:root:not([data-theme="light"]) #page-bar {
+  --bar-accent-ink: #f2c890;
+  --bar-fill: #372a1c;
+  --bar-stage: #2a211a;
+  --bar-primary: #e2aa65;
+  --bar-primary-ink: #272018;
+}
+.workspace-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px 0; }
+.workspace-head h2 { margin: 0; font-size: clamp(23px, 2.3vw, 34px); line-height: 1.22; font-weight: 650; }
+.workspace-head .ghost { min-height: 40px; padding: 4px 14px; color: var(--text); white-space: nowrap; }
+.workspace-head .ghost[aria-expanded="true"] { background: var(--bar-fill); color: var(--bar-accent-ink); }
+.p-howto .panel-head h3 { margin: 0; font-size: 16px; }
+#page-bar .cols { gap: 16px; }
+#page-bar .p-cup, #page-bar .p-result, #page-bar .p-lib { padding: clamp(15px, 1.65vw, 23px); }
+:is(.p-cup, .p-result, .p-lib) > .panel-head { align-items: center; gap: 8px; margin-bottom: 14px; }
+.p-cup > .panel-head h3, .p-result > .panel-head h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.28; overflow-wrap: anywhere; }
+.p-lib > .panel-head h2 { font-size: 18px; }
+.cup-head-acts, .mc-actions { display: flex; align-items: center; gap: 7px; }
+.cup-head-acts { flex: none; }
+.bar-primary {
+  border: 1px solid transparent; border-radius: 9px; background: var(--bar-primary); color: var(--bar-primary-ink);
+  padding: 8px 13px; min-height: 42px; font-size: 13px; font-weight: 650; text-align: center;
+}
+.bar-primary:hover { filter: brightness(1.08); }
+.bar-primary:active { transform: translateY(1px); }
+.cup-menu { position: relative; }
+.cup-menu > summary, .cup-settings > summary, .result-more > summary { cursor: pointer; list-style: none; }
+:is(.cup-menu, .cup-settings, .result-more) > summary::-webkit-details-marker { display: none; }
+.cup-menu > summary {
+  display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 9px; font-size: 12px; white-space: nowrap;
+}
+.cup-menu[open] > summary { background: var(--bar-fill); color: var(--bar-accent-ink); }
+.cup-menu-actions {
+  position: absolute; z-index: 12; inset-inline-end: 0; top: calc(100% + 6px); min-width: 142px;
+  display: grid; padding: 5px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: var(--plate-shadow);
+}
+.cup-menu-actions button { border: 0; background: none; text-align: start; border-radius: 6px; padding: 8px 10px; min-height: 42px; font-size: 13px; }
+.cup-menu-actions button:hover { background: var(--tint-strong); }
+.cup-menu-actions #clearBtn { color: var(--red); }
+#page-bar :is(button, summary):focus-visible { outline: 2px solid var(--amber-d); outline-offset: 3px; }
+
+.p-cup .glassrow { flex-wrap: nowrap; align-items: center; gap: clamp(12px, 2.3vw, 24px); margin-bottom: 14px; }
+.p-cup .glassside { min-width: 0; }
+.p-cup .plate { width: clamp(86px, 10vw, 126px); }
+.p-cup.is-empty .glassrow {
+  min-height: 206px; border-radius: 13px; padding: clamp(12px, 2vw, 24px);
+  background: radial-gradient(ellipse at 10% 45%, var(--bar-fill), transparent 68%), var(--bar-stage);
+}
+.p-cup.is-empty .plate {
+  background: rgba(239, 231, 216, .88); box-shadow: 0 12px 25px -17px #47311c, inset 0 0 0 1px rgba(78, 53, 31, .14);
+  transform: rotate(-5deg); border-radius: 13px;
+}
+.cup-welcome { flex: 1; min-width: 0; }
+.cup-welcome h4 { margin: 0 0 6px; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.25; letter-spacing: .015em; }
+.cup-welcome p { margin: 0 0 13px; font-size: 13px; line-height: 1.58; color: var(--prose); }
+.cup-welcome .bar-primary span { margin-left: 4px; }
+.cup-welcome-links { display: flex; flex-wrap: wrap; column-gap: 10px; margin-top: 3px; }
+.cup-welcome-links button { padding: 5px 0; min-height: 34px; background: none; border: 0; color: var(--bar-accent-ink); font-size: 12px; text-align: left; }
+.cup-welcome-links button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.p-cup .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.p-cup .stat { border: 0; background: transparent; padding: 0; }
+.p-cup .st-v { color: var(--text); }
+.cup-settings { border-top: 1px solid var(--line); margin-top: 13px; }
+.cup-settings > summary, .result-more > summary { display: flex; align-items: center; gap: 9px; min-height: 43px; font-size: 13px; color: var(--text); }
+.cup-settings > summary b { flex: none; font-weight: 600; }
+.cup-settings > summary span { margin-left: auto; text-align: end; color: var(--muted); font-size: 12px; }
+.cup-settings > summary::after, .result-more > summary::after { content: '+'; color: var(--amber-d); font-size: 17px; flex: none; }
+:is(.cup-settings, .result-more)[open] > summary::after { content: '−'; }
+.cup-settings-body { padding-top: 5px; }
+.cup-settings-body .tasterow { align-items: flex-start; }
+.cup-settings-body .taste-label { margin-top: 6px; }
+.cup-settings-body .cuphint { margin-bottom: 0; }
+
+.p-result { border-top: 2px solid var(--amber); }
+.p-result .panel-head { margin-bottom: 8px; }
+.result-empty { color: var(--muted); padding: 20px 10px 24px; display: flex; align-items: center; gap: 13px; }
+.result-empty p { margin: 0; font-size: 13px; }
+.result-empty-mark { flex: none; width: 43px; height: 43px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: var(--bar-fill); color: var(--bar-accent-ink); }
+.result-empty-mark i { width: 3px; border-radius: 4px; height: 10px; background: currentColor; opacity: .64; }
+.result-empty-mark i:nth-child(2) { height: 19px; }
+.result-empty-mark i:nth-child(3) { height: 14px; }
+.result-flavors { margin: 0 0 13px; color: var(--bar-accent-ink); font-size: 14px; font-weight: 580; }
+.result-flavors:empty, #page-bar .advice:empty { display: none; }
+.p-result .adv { background: var(--bar-stage); font-size: 14px; padding: 10px 12px; color: var(--text); }
+.p-result .adv.warn { background: var(--danger-bg); }
+.adv-label { display: block; margin-bottom: 2px; font-size: 12px; color: var(--bar-accent-ink); }
+.result-more { margin-top: 4px; }
+.result-more > summary { justify-content: space-between; }
+.result-breakdown { border-top: 1px solid var(--line); }
+.p-result .result-grid {
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: 4px 12px;
+  padding-block: 12px; margin-top: 10px; border-top: 1px solid var(--line);
+}
+.p-result .verdict { text-align: start; }
+.p-result .big-score { font-size: clamp(32px, 4.1vw, 58px); color: var(--bar-accent-ink); }
+.p-result .v-title { margin: 7px 0 4px; }
+.p-result .v-text { margin: 0; }
+.p-result #radar { max-width: 260px; }
+.p-result #radar .axis { font-size: 14px; }
+.p-result .top-flavor, .p-result .famline { text-align: left; }
+.minicup .mc-actions .mc-back { min-height: 34px; }
+.minicup .mc-actions .mc-back:last-child { padding: 3px 8px; border-radius: 6px; background: var(--bar-fill); color: var(--bar-accent-ink); }
+@media (min-width: 960px) {
+  #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
+  #page-bar :is(.col-a, .col-b) { overflow: visible; }
+}
+@media (max-width: 480px) {
+  #page-bar { gap: 12px; }
+  .workspace-head .ghost, .bar-primary, .cup-menu > summary, .cup-welcome-links button { min-height: 44px; }
+  .p-cup.is-empty .glassrow { align-items: start; }
+  .p-cup.is-empty .plate { width: 76px; margin-top: 9px; }
+  .cup-welcome-links { column-gap: 9px; }
+  .minicup .mc-actions .mc-back { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .p-cup.is-empty .plate { width: 58px; }
+  .cup-menu > summary, .cup-head-acts .bar-primary { padding-inline: 7px; }
+  .p-result .result-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
 </head>
 <body>
@@ -1102,7 +1230,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
       <p id="topSub">挑材料 → 实时风味图 → 评分与调整建议</p>
     </div>
   </div>
-  <div class="scorechip">
+  <div class="scorechip" id="topScoreChip" hidden>
     <div class="mini" id="miniBars" aria-hidden="true"></div>
     <div class="chipScore">
       <span class="num" id="scoreNum">--</span>
@@ -1120,7 +1248,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
       <button type="button" class="navitem" data-page="menu"><b>酒单</b><i>191 经典 · 5 无酒精</i></button>
 
       <!-- 侧栏里的当前杯子：宽屏时下面不再是一整块空白 -->
-      <div class="sidecup" id="sideCup">
+      <div class="sidecup" id="sideCup" hidden>
         <div class="sc-head"><span>当前杯子</span><button type="button" class="sc-back" data-goto-cup="1">回到杯子 ↑</button></div>
         <div class="sc-main"><b id="sideScore">--</b><span id="sideBand">等待加料</span></div>
         <p class="sc-meta" id="sideMeta">杯子是空的 · 从材料库点几样</p>
@@ -1151,12 +1279,12 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 
   <section class="page on" id="page-bar">
 
-  <!-- 怎么用：第一次来的人不知道「常温」「40%」这些标签能点，所以单独放一块 -->
-  <details class="panel p-howto">
-    <summary class="panel-head">
-      <h2>怎么用 · 30 秒看完</h2>
-      <span class="hint">点标题展开　<b class="fold"></b></span>
-    </summary>
+  <div class="workspace-head">
+    <h2>调酒工作台</h2>
+    <button type="button" class="ghost" data-toggle-guide="1" aria-controls="barGuide" aria-expanded="false">怎么用</button>
+  </div>
+  <section class="panel p-howto" id="barGuide" hidden>
+    <div class="panel-head"><h3>怎么用 · 30 秒看完</h3></div>
     <div class="guide">
       <details open>
         <summary>把材料放进杯子</summary>
@@ -1232,46 +1360,60 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
         </div>
       </details>
     </div>
-  </details>
+  </section>
 
   <div class="cols">
   <div class="col-a">
 
   <!-- ① 杯子 -->
-  <section class="panel p-cup" id="cupPanel">
+  <section class="panel p-cup is-empty" id="cupPanel">
     <div class="panel-head">
-      <h2>① 杯子里</h2>
-      <div class="head-acts">
-      <button type="button" class="ghost" id="saveBtn">保存这杯</button>
-      <button type="button" class="ghost" id="shareCupBtn" title="把杯子里这一杯画成一张竖版图片">做成分享卡</button>
-      <button type="button" class="ghost" id="codeBtn" title="把这杯变成一串配方码：复制发给朋友，他粘到同一格就能装出同一杯">配方码</button>
-      <button type="button" class="ghost" id="swapBtn">换基酒</button>
-        <button type="button" class="ghost" id="clearBtn">清空</button>
+      <h3>杯子里</h3>
+      <div class="cup-head-acts">
+        <button type="button" class="bar-primary" id="cupAddBtn" data-goto-lib="1" hidden>加材料</button>
+        <details class="cup-menu" id="cupMenu">
+          <summary>配方操作 <span aria-hidden="true">⌄</span></summary>
+          <div class="cup-menu-actions">
+            <button type="button" id="saveBtn" hidden>保存这杯</button>
+            <button type="button" id="shareCupBtn" hidden>做成分享卡</button>
+            <button type="button" id="codeBtn">配方码</button>
+            <button type="button" id="swapBtn" hidden>换基酒</button>
+            <button type="button" id="clearBtn" hidden>清空杯子</button>
+          </div>
+        </details>
       </div>
     </div>
-    <div class="glasspick" id="glassPick"></div>
     <div class="glassrow">
       <div class="plate"><svg id="glassPreview" class="glasssvg" role="img" aria-label="杯子预览"></svg></div>
-      <div class="glassside">
+      <div class="glassside" id="cupMetrics" hidden>
         <div class="stats" id="stats"></div>
         <p class="hint glassnote" id="glassNote"></p>
+      </div>
+      <div class="cup-welcome" id="cupEmpty">
+        <h4>调你的第一杯</h4>
+        <p>从一杯威士忌酸开始，改改比例，看看风味怎么变。</p>
+        <button type="button" class="bar-primary" data-start-sour="1">试做威士忌酸 <span aria-hidden="true">→</span></button>
+        <div class="cup-welcome-links">
+          <button type="button" data-goto-lib="1">从材料开始</button>
+          <button type="button" data-goto-have="1">看看手边能做什么</button>
+        </div>
       </div>
     </div>
     <div class="mixbar" id="mixBar"></div>
     <div class="recipenote" id="recipeNote"></div>
-    <div class="tasterow"><span class="taste-label">口味</span><div class="glasspick" id="tastePick"></div></div>
-    <div class="tasterow"><span class="taste-label">冰量</span><div class="glasspick" id="icePick"></div></div>
-    <div class="tasterow"><span class="taste-label">做法</span><div class="glasspick" id="methodPick"></div></div>
-    <div class="tasterow"><span class="taste-label">评分</span><div class="glasspick" id="schemePick"></div></div>
     <div class="swap-panel" id="swapPanel" hidden></div>
-    <p class="hint cuphint">材料行里的小标签都能点：<b>「常温」换温度</b>（冷冻 / 冷藏 / 常温）、<b>「40%」改度数</b>（按你瓶身上印的填）；点材料名那一行会展开完整说明。</p>
     <div class="cup-list" id="cupList"></div>
-    <p class="empty" id="cupEmpty">杯子是空的。想随便玩玩，就从下面的材料库点几样；手上只有几样，就看看现在能做什么。
-      <span class="empty-acts">
-        <button type="button" class="ghost" data-goto-lib="1">随便加点 →</button>
-        <button type="button" class="ghost" data-goto-have="1">我手上只有几样</button>
-      </span>
-    </p>
+    <details class="cup-settings" id="cupSettings">
+      <summary><b>调制设置</b><span id="cupSettingsSummary">便利店冰杯 · 满冰 · 兑和</span></summary>
+      <div class="cup-settings-body">
+        <div class="tasterow"><span class="taste-label">杯型</span><div class="glasspick" id="glassPick"></div></div>
+        <div class="tasterow"><span class="taste-label">口味</span><div class="glasspick" id="tastePick"></div></div>
+        <div class="tasterow"><span class="taste-label">冰量</span><div class="glasspick" id="icePick"></div></div>
+        <div class="tasterow"><span class="taste-label">做法</span><div class="glasspick" id="methodPick"></div></div>
+        <div class="tasterow"><span class="taste-label">评分</span><div class="glasspick" id="schemePick"></div></div>
+        <p class="hint cuphint">材料行里的小标签都能点：<b>「常温」换温度</b>，<b>「40%」改度数</b>。</p>
+      </div>
+    </details>
   </section>
 
   <!-- ③ 材料库 -->
@@ -1296,23 +1438,36 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   <!-- ② 风味图 + 评分 -->
   <section class="panel p-result" id="resultAnchor">
     <div class="panel-head">
-      <h2>② 风味图与评分</h2>
-      <span class="hint">实时更新</span>
+      <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
     </div>
-    <div class="result-grid">
-      <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
-      <div class="verdict">
-        <div class="big-score"><b id="bigScore">--</b><span id="scoreUnit"> / 100</span></div>
-        <p class="v-title" id="verdictTitle">先把材料放进杯子</p>
-        <p class="v-text" id="verdictText">从下面「材料库」随便点两样开始，风味图和评分会实时跟着变。</p>
+    <div class="result-empty" id="resultEmpty">
+      <span class="result-empty-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <p>加料后，这里会显示风味估算和调整建议。</p>
+    </div>
+    <div id="resultContent" hidden>
+      <p class="result-flavors" id="resultFlavors" aria-live="polite"></p>
+      <ul class="advice" id="advice"></ul>
+      <details class="result-more" id="adviceMore" hidden>
+        <summary>更多调整建议</summary>
+        <ul class="advice" id="adviceExtra"></ul>
+      </details>
+      <div class="result-grid">
+        <div class="verdict">
+          <div class="big-score" id="resultScore"><b id="bigScore"></b><span id="scoreUnit"> / 100</span></div>
+          <p class="v-title" id="verdictTitle"></p>
+          <p class="v-text" id="verdictText"></p>
+        </div>
+        <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
       </div>
+      <details class="result-more result-breakdown" id="resultDetails">
+        <summary>风味与评分明细</summary>
+        <p class="top-flavor" id="topFlavor"></p>
+        <p class="famline" id="famLine"></p>
+        <div class="subs" id="subScores"></div>
+        <div class="dilute" id="diluteBox"></div>
+        <div class="storebox" id="storeBox"></div>
+      </details>
     </div>
-    <p class="top-flavor" id="topFlavor">还没有风味数据</p>
-    <p class="famline" id="famLine"></p>
-    <div class="subs" id="subScores"></div>
-    <ul class="advice" id="advice"></ul>
-    <div class="dilute" id="diluteBox"></div>
-    <div class="storebox" id="storeBox"></div>
   </section>
 
     </div><!-- /col-b -->
@@ -7837,7 +7992,7 @@ var qrcode = function() {
     var box = document.getElementById('swapPanel');
     var btn = document.getElementById('swapBtn');
     var cur = currentBase();
-    btn.textContent = state.swapOpen ? '收起' : '换基酒';
+    btn.textContent = state.swapOpen ? '收起换基酒' : '换基酒';
     btn.classList.toggle('on', state.swapOpen);
     if (!state.swapOpen) { box.hidden = true; box.innerHTML = ''; return; }
     var list = INGREDIENTS.filter(isBase);
@@ -7908,12 +8063,14 @@ var qrcode = function() {
     }
     box.hidden = false;
     box.innerHTML = '<span class="mc-sum">杯子里 <b>' + a.nItems + '</b> 样 · <b>'
-      + Math.round(a.finalVol) + 'ml</b> · <b>' + a.abv.toFixed(1) + '%</b></span>'
-      + '<button type="button" class="ghost mc-back" data-goto-cup="1">回到杯子 ↑</button>';
+      + Math.round(a.finalVol) + 'ml</b> · 约 <b>' + a.abv.toFixed(1) + '%</b></span>'
+      + '<span class="mc-actions"><button type="button" class="ghost mc-back" data-goto-cup="1">杯子</button>'
+      + '<button type="button" class="ghost mc-back" data-goto-result="1">看结果</button></span>';
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
   function renderSideCup(a, empty, total, band) {
+    document.getElementById('sideCup').hidden = empty;
     var score = document.getElementById('sideScore');
     if (!score) return;
     var bandEl = document.getElementById('sideBand');
@@ -7926,8 +8083,8 @@ var qrcode = function() {
       if (items) items.innerHTML = '';
       return;
     }
-    score.textContent = Math.round(total);
-    if (bandEl) bandEl.textContent = band[1];
+    score.textContent = (a.neatPour || a.singleSoft) ? '' : Math.round(total);
+    if (bandEl) bandEl.textContent = a.neatPour ? '纯饮' : (a.singleSoft ? '单一材料' : band[1]);
     if (meta) meta.textContent = a.nItems + ' 样 · ' + Math.round(a.finalVol) + 'ml · ' + a.abv.toFixed(1) + '%';
     if (!items) return;
     var rows = [], n = 0;
@@ -7977,14 +8134,32 @@ var qrcode = function() {
   function renderResult() {
     var a = analyze();
     var v = DIMS.map(function (d) { return clamp(a.fd[d.k] / d.ref, 0, 1); });
-    drawRadar(v);
+    var empty = state.cup.size === 0;
+    if (!empty) drawRadar(v);
 
     var sc = totalScore(a);
     var b = sc.balance, st = sc.strength, stru = sc.structure, cx = sc.complexity;
     var total = sc.total;
 
-    var empty = state.cup.size === 0;
     var band = bandOf(total);
+    var glass = glassOf(state.glass);
+    var neat = !empty && a.neatPour;
+    var single = !empty && a.singleSoft;
+    var scored = !empty && !neat && !single;
+    document.getElementById('resultEmpty').hidden = !empty;
+    document.getElementById('resultContent').hidden = empty;
+    document.getElementById('topScoreChip').hidden = !scored;
+    document.getElementById('resultScore').hidden = !scored;
+    document.getElementById('cupMetrics').hidden = empty;
+    document.getElementById('cupPanel').classList.toggle('is-empty', empty);
+    ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
+      document.getElementById(id).hidden = empty;
+    });
+    document.getElementById('codeBtn').textContent = empty ? '导入配方码' : '配方码';
+    document.getElementById('cupSettingsSummary').textContent = [glass.name,
+      (a.isHot ? '不加冰' : iceNow(glass).name), methodOf(state.method).name].join(' · ');
+    document.getElementById('resultHeading').textContent = empty ? '这杯的风味'
+      : (state.recipeName || (neat || single ? a.singleName : '我的配比'));
 
     /* 顶部小条：纯饮和单料不显示分数，避免右上角偷偷跳出一个假分数 */
     var mini = document.getElementById('miniBars');
@@ -8004,16 +8179,11 @@ var qrcode = function() {
        没有配料的时候，"这杯酒好不好"不是这个工具能回答的问题——
        硬给一个分数等于装懂，而且早先版本会因为"雪莉桶甜得没有酸来抵消"
        把麦卡伦 12 年判得比占边白标低。 */
-    var neat = !empty && a.neatPour;
-    var single = !empty && a.singleSoft;
     document.getElementById('scoreNum').textContent =
       empty ? '--' : (neat ? '--' : (single ? '—' : Math.round(total)));
     document.getElementById('scoreLbl').textContent =
       empty ? '等待加料' : (neat ? '纯饮 · 不评分' : (single ? '只是材料' : band[1]));
-    document.getElementById('bigScore').textContent =
-      empty ? '--' : (neat ? '纯饮' : (single ? '—' : Math.round(total)));
-    document.getElementById('scoreUnit').textContent =
-      neat ? '　不作评分' : (single ? '　这还不是一杯酒' : ' / 100');
+    document.getElementById('bigScore').textContent = scored ? Math.round(total) : '';
     document.getElementById('verdictTitle').textContent =
       empty ? '先把材料放进杯子'
         : (neat ? '纯饮 · 只描述味道'
@@ -8099,10 +8269,12 @@ var qrcode = function() {
     var tops = DIMS.map(function (d, i) { return { name: d.name, val: v[i] }; })
       .filter(function (x) { return x.val > 0.15; })
       .sort(function (x, y) { return y.val - x.val; })
-      .slice(0, 3)
-      .map(function (x) { return x.name + ' ' + Math.round(x.val * 100); });
+      .slice(0, 3);
+    document.getElementById('resultFlavors').textContent = empty || neat || single ? '' : (tops.length
+      ? '风味估算 · ' + tops.map(function (x) { return x.name; }).join(' · ')
+      : '当前风味信号较弱');
     document.getElementById('topFlavor').textContent = tops.length
-      ? '主导风味：' + tops.join(' · ')
+      ? '主导风味：' + tops.map(function (x) { return x.name + ' ' + Math.round(x.val * 100); }).join(' · ')
       : '还没有风味数据';
 
     /* 这杯属于哪个家族——自己配的酒也要说，不然用户不知道这把尺子是哪来的 */
@@ -8127,13 +8299,19 @@ var qrcode = function() {
       famLine.textContent = famTxt;
     }
 
-    /* 建议 */
+    /* 操作警告始终可见，其余先展示一条，避免挤掉这杯的结论。 */
     var list = empty ? [] : advise(a);
-    document.getElementById('advice').innerHTML = list.length
-      ? '<li class="adv-title">怎么再调一步</li>' + list.map(function (x) {
-          return '<li class="adv ' + x.tone + '">' + esc(x.text) + '</li>';
-        }).join('')
-      : '';
+    var lead = list.find(function (x) { return x.tone !== 'warn'; });
+    var mainAdvice = list.filter(function (x) { return x.tone === 'warn'; });
+    if (lead) mainAdvice.push(lead);
+    var extraAdvice = list.filter(function (x) { return x.tone !== 'warn' && x !== lead; });
+    var adviceItem = function (x) {
+      return '<li class="adv ' + x.tone + '">' + (x === lead ? '<b class="adv-label">调整建议</b>' : '')
+        + esc(x.text) + '</li>';
+    };
+    document.getElementById('advice').innerHTML = mainAdvice.map(adviceItem).join('');
+    document.getElementById('adviceExtra').innerHTML = extraAdvice.map(adviceItem).join('');
+    document.getElementById('adviceMore').hidden = !extraAdvice.length;
 
     /* 化水容忍度：不参与打分，只告诉你会怎么变，加不加冰由你判断 */
     var dil = dilutionInfo(a);
@@ -10086,6 +10264,9 @@ var qrcode = function() {
     forgetRecipe();
     state.open = {};
     state.swapOpen = false;
+    document.getElementById('cupMenu').open = false;
+    document.getElementById('adviceMore').open = false;
+    document.getElementById('resultDetails').open = false;
     hideToast();
   }
 
@@ -10141,6 +10322,9 @@ var qrcode = function() {
        温度标签是 <span>（它嵌在"点一下展开"的那一行里，用 span 才不会互相打架），
        所以 [data-temp] 也必须在这个选择器里，否则点温度会变成展开说明。 */
     var t = e.target.closest ? e.target.closest('button, [data-expand], [data-temp], [data-fav]') : null;
+    var cupMenu = document.getElementById('cupMenu');
+    if (cupMenu.open && e.target.closest && (!e.target.closest('#cupMenu') || e.target.closest('#cupMenu button')))
+      cupMenu.open = false;
     if (!t) return;
 
     if (t.dataset.saveClose !== undefined) {
@@ -10156,9 +10340,20 @@ var qrcode = function() {
       renderSideTip(1);
       return;
     }
-    if (t.dataset.sidePreset !== undefined) {
-      presetLoad(+t.dataset.sidePreset);
+    if (t.dataset.toggleGuide !== undefined) {
+      var guide = document.getElementById('barGuide');
+      guide.hidden = !guide.hidden;
+      t.setAttribute('aria-expanded', String(!guide.hidden));
+      return;
+    }
+    if (t.dataset.sidePreset !== undefined || t.dataset.startSour !== undefined) {
+      var fromStarter = t.dataset.startSour !== undefined;
+      presetLoad(fromStarter ? presetIndexByName('威士忌酸') : +t.dataset.sidePreset);
       setPage('bar', true);
+      if (fromStarter) {
+        var heading = document.getElementById('resultHeading');
+        if (heading.focus) heading.focus({ preventScroll: true });
+      }
       var sideAnchor = document.getElementById('resultAnchor');
       if (sideAnchor && sideAnchor.scrollIntoView) sideAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -10185,6 +10380,10 @@ var qrcode = function() {
       setPage('bar', true);
       var cupPanel = document.getElementById('cupPanel');
       if (cupPanel && cupPanel.scrollIntoView) cupPanel.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (t.dataset.gotoResult !== undefined) {
+      document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
       return;
     }
     if (t.dataset.toastUndo !== undefined) {
@@ -10950,7 +11149,15 @@ var qrcode = function() {
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeShareCard(); closeCodeBox(); closeSaveDialog(); }
+    if (e.key === 'Escape') {
+      closeShareCard(); closeCodeBox(); closeSaveDialog();
+      var menu = document.getElementById('cupMenu');
+      if (menu.open) {
+        menu.open = false;
+        var summary = menu.querySelector('summary');
+        if (summary) summary.focus();
+      }
+    }
     /* 收藏星标是 span[role=button]：键盘 Enter / Space 也要能切换 */
     if (e.key === 'Enter' || e.key === ' ') {
       var fav = e.target && e.target.closest ? e.target.closest('[data-fav]') : null;

@@ -1363,7 +1363,7 @@
     var box = document.getElementById('swapPanel');
     var btn = document.getElementById('swapBtn');
     var cur = currentBase();
-    btn.textContent = state.swapOpen ? '收起' : '换基酒';
+    btn.textContent = state.swapOpen ? '收起换基酒' : '换基酒';
     btn.classList.toggle('on', state.swapOpen);
     if (!state.swapOpen) { box.hidden = true; box.innerHTML = ''; return; }
     var list = INGREDIENTS.filter(isBase);
@@ -1434,12 +1434,14 @@
     }
     box.hidden = false;
     box.innerHTML = '<span class="mc-sum">杯子里 <b>' + a.nItems + '</b> 样 · <b>'
-      + Math.round(a.finalVol) + 'ml</b> · <b>' + a.abv.toFixed(1) + '%</b></span>'
-      + '<button type="button" class="ghost mc-back" data-goto-cup="1">回到杯子 ↑</button>';
+      + Math.round(a.finalVol) + 'ml</b> · 约 <b>' + a.abv.toFixed(1) + '%</b></span>'
+      + '<span class="mc-actions"><button type="button" class="ghost mc-back" data-goto-cup="1">杯子</button>'
+      + '<button type="button" class="ghost mc-back" data-goto-result="1">看结果</button></span>';
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
   function renderSideCup(a, empty, total, band) {
+    document.getElementById('sideCup').hidden = empty;
     var score = document.getElementById('sideScore');
     if (!score) return;
     var bandEl = document.getElementById('sideBand');
@@ -1452,8 +1454,8 @@
       if (items) items.innerHTML = '';
       return;
     }
-    score.textContent = Math.round(total);
-    if (bandEl) bandEl.textContent = band[1];
+    score.textContent = (a.neatPour || a.singleSoft) ? '' : Math.round(total);
+    if (bandEl) bandEl.textContent = a.neatPour ? '纯饮' : (a.singleSoft ? '单一材料' : band[1]);
     if (meta) meta.textContent = a.nItems + ' 样 · ' + Math.round(a.finalVol) + 'ml · ' + a.abv.toFixed(1) + '%';
     if (!items) return;
     var rows = [], n = 0;
@@ -1503,14 +1505,32 @@
   function renderResult() {
     var a = analyze();
     var v = DIMS.map(function (d) { return clamp(a.fd[d.k] / d.ref, 0, 1); });
-    drawRadar(v);
+    var empty = state.cup.size === 0;
+    if (!empty) drawRadar(v);
 
     var sc = totalScore(a);
     var b = sc.balance, st = sc.strength, stru = sc.structure, cx = sc.complexity;
     var total = sc.total;
 
-    var empty = state.cup.size === 0;
     var band = bandOf(total);
+    var glass = glassOf(state.glass);
+    var neat = !empty && a.neatPour;
+    var single = !empty && a.singleSoft;
+    var scored = !empty && !neat && !single;
+    document.getElementById('resultEmpty').hidden = !empty;
+    document.getElementById('resultContent').hidden = empty;
+    document.getElementById('topScoreChip').hidden = !scored;
+    document.getElementById('resultScore').hidden = !scored;
+    document.getElementById('cupMetrics').hidden = empty;
+    document.getElementById('cupPanel').classList.toggle('is-empty', empty);
+    ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
+      document.getElementById(id).hidden = empty;
+    });
+    document.getElementById('codeBtn').textContent = empty ? '导入配方码' : '配方码';
+    document.getElementById('cupSettingsSummary').textContent = [glass.name,
+      (a.isHot ? '不加冰' : iceNow(glass).name), methodOf(state.method).name].join(' · ');
+    document.getElementById('resultHeading').textContent = empty ? '这杯的风味'
+      : (state.recipeName || (neat || single ? a.singleName : '我的配比'));
 
     /* 顶部小条：纯饮和单料不显示分数，避免右上角偷偷跳出一个假分数 */
     var mini = document.getElementById('miniBars');
@@ -1530,16 +1550,11 @@
        没有配料的时候，"这杯酒好不好"不是这个工具能回答的问题——
        硬给一个分数等于装懂，而且早先版本会因为"雪莉桶甜得没有酸来抵消"
        把麦卡伦 12 年判得比占边白标低。 */
-    var neat = !empty && a.neatPour;
-    var single = !empty && a.singleSoft;
     document.getElementById('scoreNum').textContent =
       empty ? '--' : (neat ? '--' : (single ? '—' : Math.round(total)));
     document.getElementById('scoreLbl').textContent =
       empty ? '等待加料' : (neat ? '纯饮 · 不评分' : (single ? '只是材料' : band[1]));
-    document.getElementById('bigScore').textContent =
-      empty ? '--' : (neat ? '纯饮' : (single ? '—' : Math.round(total)));
-    document.getElementById('scoreUnit').textContent =
-      neat ? '　不作评分' : (single ? '　这还不是一杯酒' : ' / 100');
+    document.getElementById('bigScore').textContent = scored ? Math.round(total) : '';
     document.getElementById('verdictTitle').textContent =
       empty ? '先把材料放进杯子'
         : (neat ? '纯饮 · 只描述味道'
@@ -1625,10 +1640,12 @@
     var tops = DIMS.map(function (d, i) { return { name: d.name, val: v[i] }; })
       .filter(function (x) { return x.val > 0.15; })
       .sort(function (x, y) { return y.val - x.val; })
-      .slice(0, 3)
-      .map(function (x) { return x.name + ' ' + Math.round(x.val * 100); });
+      .slice(0, 3);
+    document.getElementById('resultFlavors').textContent = empty || neat || single ? '' : (tops.length
+      ? '风味估算 · ' + tops.map(function (x) { return x.name; }).join(' · ')
+      : '当前风味信号较弱');
     document.getElementById('topFlavor').textContent = tops.length
-      ? '主导风味：' + tops.join(' · ')
+      ? '主导风味：' + tops.map(function (x) { return x.name + ' ' + Math.round(x.val * 100); }).join(' · ')
       : '还没有风味数据';
 
     /* 这杯属于哪个家族——自己配的酒也要说，不然用户不知道这把尺子是哪来的 */
@@ -1653,13 +1670,19 @@
       famLine.textContent = famTxt;
     }
 
-    /* 建议 */
+    /* 操作警告始终可见，其余先展示一条，避免挤掉这杯的结论。 */
     var list = empty ? [] : advise(a);
-    document.getElementById('advice').innerHTML = list.length
-      ? '<li class="adv-title">怎么再调一步</li>' + list.map(function (x) {
-          return '<li class="adv ' + x.tone + '">' + esc(x.text) + '</li>';
-        }).join('')
-      : '';
+    var lead = list.find(function (x) { return x.tone !== 'warn'; });
+    var mainAdvice = list.filter(function (x) { return x.tone === 'warn'; });
+    if (lead) mainAdvice.push(lead);
+    var extraAdvice = list.filter(function (x) { return x.tone !== 'warn' && x !== lead; });
+    var adviceItem = function (x) {
+      return '<li class="adv ' + x.tone + '">' + (x === lead ? '<b class="adv-label">调整建议</b>' : '')
+        + esc(x.text) + '</li>';
+    };
+    document.getElementById('advice').innerHTML = mainAdvice.map(adviceItem).join('');
+    document.getElementById('adviceExtra').innerHTML = extraAdvice.map(adviceItem).join('');
+    document.getElementById('adviceMore').hidden = !extraAdvice.length;
 
     /* 化水容忍度：不参与打分，只告诉你会怎么变，加不加冰由你判断 */
     var dil = dilutionInfo(a);
@@ -3612,6 +3635,9 @@
     forgetRecipe();
     state.open = {};
     state.swapOpen = false;
+    document.getElementById('cupMenu').open = false;
+    document.getElementById('adviceMore').open = false;
+    document.getElementById('resultDetails').open = false;
     hideToast();
   }
 
@@ -3667,6 +3693,9 @@
        温度标签是 <span>（它嵌在"点一下展开"的那一行里，用 span 才不会互相打架），
        所以 [data-temp] 也必须在这个选择器里，否则点温度会变成展开说明。 */
     var t = e.target.closest ? e.target.closest('button, [data-expand], [data-temp], [data-fav]') : null;
+    var cupMenu = document.getElementById('cupMenu');
+    if (cupMenu.open && e.target.closest && (!e.target.closest('#cupMenu') || e.target.closest('#cupMenu button')))
+      cupMenu.open = false;
     if (!t) return;
 
     if (t.dataset.saveClose !== undefined) {
@@ -3682,9 +3711,20 @@
       renderSideTip(1);
       return;
     }
-    if (t.dataset.sidePreset !== undefined) {
-      presetLoad(+t.dataset.sidePreset);
+    if (t.dataset.toggleGuide !== undefined) {
+      var guide = document.getElementById('barGuide');
+      guide.hidden = !guide.hidden;
+      t.setAttribute('aria-expanded', String(!guide.hidden));
+      return;
+    }
+    if (t.dataset.sidePreset !== undefined || t.dataset.startSour !== undefined) {
+      var fromStarter = t.dataset.startSour !== undefined;
+      presetLoad(fromStarter ? presetIndexByName('威士忌酸') : +t.dataset.sidePreset);
       setPage('bar', true);
+      if (fromStarter) {
+        var heading = document.getElementById('resultHeading');
+        if (heading.focus) heading.focus({ preventScroll: true });
+      }
       var sideAnchor = document.getElementById('resultAnchor');
       if (sideAnchor && sideAnchor.scrollIntoView) sideAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -3711,6 +3751,10 @@
       setPage('bar', true);
       var cupPanel = document.getElementById('cupPanel');
       if (cupPanel && cupPanel.scrollIntoView) cupPanel.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (t.dataset.gotoResult !== undefined) {
+      document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
       return;
     }
     if (t.dataset.toastUndo !== undefined) {
@@ -4476,7 +4520,15 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeShareCard(); closeCodeBox(); closeSaveDialog(); }
+    if (e.key === 'Escape') {
+      closeShareCard(); closeCodeBox(); closeSaveDialog();
+      var menu = document.getElementById('cupMenu');
+      if (menu.open) {
+        menu.open = false;
+        var summary = menu.querySelector('summary');
+        if (summary) summary.focus();
+      }
+    }
     /* 收藏星标是 span[role=button]：键盘 Enter / Space 也要能切换 */
     if (e.key === 'Enter' || e.key === ' ') {
       var fav = e.target && e.target.closest ? e.target.closest('[data-fav]') : null;
