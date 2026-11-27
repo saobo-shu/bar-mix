@@ -414,25 +414,33 @@ main {
 .p-result { order: 2; }
 .p-lib { order: 3; }
 
-/* 材料库顶部的小杯子摘要：加完材料不用滑回上面，也知道杯子里现在有什么。
-   空杯时整条隐藏；有酒时只留一行字，不再做成一条像输入框的横条。 */
+/* 小杯图只在材料库范围内停在顶栏下方，离开材料库后随页面滚走。 */
 .minicup {
-  position: sticky; top: 64px; z-index: 8;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin: 0 0 9px; padding: 4px 0 7px;
-  background: var(--card); border: 0; border-bottom: 1px solid var(--line);
-  border-radius: 0; font-size: 11.5px; color: var(--muted);
+  position: sticky; top: 70px; z-index: 8;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  margin: 0 0 12px; padding: 5px 7px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+  box-shadow: 0 5px 13px -9px var(--text);
 }
 .minicup[hidden] { display: none; }
-.minicup b { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
-.minicup .mc-back {
-  border: 0; background: transparent; color: var(--amber);
-  padding: 0 2px; font-size: 11.5px; white-space: nowrap;
+.minicup-preview {
+  display: grid; place-items: center; width: 49px; height: 56px; padding: 1px;
+  border: 0; border-radius: 7px; background: #efe7d8;
 }
-/* 从空杯入口/小杯子摘要跳过去时，别让 sticky 顶栏盖住标题 */
-#cupPanel, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
-@media (max-width: 979px) {
-  .minicup { top: 60px; }
+.minicup-preview svg { display: block; width: 45px; height: 53px; }
+.minicup-state { display: grid; gap: 1px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.minicup-state b { color: var(--text); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.minicup .mc-back {
+  min-width: 42px; min-height: 40px; padding: 3px 5px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text); font-size: 12px; white-space: nowrap;
+}
+.minicup .mc-actions .mc-back:last-child { background: var(--bar-fill); color: var(--bar-accent-ink); }
+.minicup .mc-actions { gap: 3px; }
+/* 从快捷入口跳过去时，别让 sticky 顶栏盖住标题。 */
+#cupPanel, #cupStage, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
+@media (max-width: 520px) {
+  .minicup { top: 55px; gap: 7px; }
+  .minicup .mc-back { min-width: 44px; min-height: 44px; }
 }
 
 .panel {
@@ -1102,8 +1110,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .p-result #radar { max-width: 260px; }
 .p-result #radar .axis { font-size: 14px; }
 .p-result .top-flavor, .p-result .famline { text-align: left; }
-.minicup .mc-actions .mc-back { min-height: 34px; }
-.minicup .mc-actions .mc-back:last-child { padding: 3px 8px; border-radius: 6px; background: var(--bar-fill); color: var(--bar-accent-ink); }
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
@@ -1117,7 +1123,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   .cup-welcome-links { column-gap: 9px; }
   .ci-ctl { grid-template-columns: 38px minmax(42px, auto) 38px 34px; }
   .ci-ctl .rnd { min-height: 44px; }
-  .minicup .mc-actions .mc-back { min-height: 44px; }
 }
 @media (max-width: 350px) {
   .p-cup.is-empty .plate { width: 58px; }

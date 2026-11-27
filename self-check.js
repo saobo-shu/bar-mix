@@ -239,14 +239,15 @@ console.log('\n--- 空杯入口 / 加料反馈 / 小杯子摘要 ---');
   if (!catWrap) bad('加料反馈', '分类标签没有改成自动换行，或还残留箭头');
 
   B.load([]);
-  const emptyMini = els.miniCup ? els.miniCup.innerHTML : '';
-  const okEmptyMini = !!els.miniCup && els.miniCup.hidden === true && emptyMini === '';
+  const emptyMini = els.miniCupState.innerHTML;
+  const okEmptyMini = els.miniCup.hidden && emptyMini === '' && els.miniGlass.innerHTML === '';
   console.log('  ' + (okEmptyMini ? '✅' : '❌') + ' 空杯时小杯子摘要整条隐藏（不再多一条空状态条）');
   if (!okEmptyMini) bad('加料反馈', '空杯时小杯子摘要没有隐藏：hidden=' + (els.miniCup && els.miniCup.hidden)
     + ' html=' + emptyMini);
 
   B.preset(1);                       /* 威士忌酸：带配方备注，用来验证撤销能还原 */
   const recipeName = B.state.recipeName;
+  const miniBefore = els.miniGlass.innerHTML;
   fire({ add: 'gin' });
   const toastText = els.toast ? els.toast.innerHTML : '';
   const okToast = !!els.toast && !els.toast.hidden && toastText.indexOf('哥顿金酒') >= 0
@@ -254,14 +255,16 @@ console.log('\n--- 空杯入口 / 加料反馈 / 小杯子摘要 ---');
   console.log('  ' + (okToast ? '✅' : '❌') + ' 点材料后弹出「已加入 哥顿金酒 45ml」+ 撤销');
   if (!okToast) bad('加料反馈', '点材料后没有正确的 toast：' + toastText);
 
-  const mini = els.miniCup ? els.miniCup.innerHTML : '';
-  const okMini = !!els.miniCup && els.miniCup.hidden === false
-    && mini.indexOf('杯子里') >= 0 && mini.indexOf('样') >= 0
-    && mini.indexOf('ml') >= 0 && mini.indexOf('%') >= 0 && mini.indexOf('data-goto-cup') >= 0
-    && mini.indexOf('data-goto-result') >= 0;
+  const mini = els.miniCupState.innerHTML;
+  const okMini = !els.miniCup.hidden && mini.includes('7 样') && mini.includes('ml') && mini.includes('%')
+    && /id="miniGlass"/.test(dev) && /data-goto-stage/.test(dev);
   console.log('  ' + (okMini ? '✅' : '❌') + ' 小杯子摘要跟着更新：'
     + mini.replace(/<[^>]+>/g, ''));
   if (!okMini) bad('加料反馈', '小杯子摘要没更新：' + mini);
+  const miniAfter = els.miniGlass.innerHTML;
+  if (miniAfter === miniBefore || !miniAfter.includes('id="mini-gclip"')
+      || miniAfter.replace(/mini-gclip/g, 'gclip') !== els.glassPreview.innerHTML)
+    bad('加料反馈', '加料后浮动杯图的颗粒没有和完整杯图一起更新');
 
   fire({ toastUndo: '1' });
   const undone = !B.state.cup.has('gin');
@@ -272,6 +275,7 @@ console.log('\n--- 空杯入口 / 加料反馈 / 小杯子摘要 ---');
   if (!(undone && restored && hidden)) bad('加料反馈',
     '撤销没有完全恢复：gin=' + B.state.cup.has('gin') + ' recipe=' + B.state.recipeName
     + ' hidden=' + hidden);
+  if (els.miniGlass.innerHTML !== miniBefore) bad('加料反馈', '撤销后浮动杯图没有恢复');
 
   /* 清空也要能撤销 */
   B.preset(1);

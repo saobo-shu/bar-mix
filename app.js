@@ -1424,18 +1424,9 @@
   /* 材料库顶部的小杯子摘要：加完材料，不用滑回上面也知道杯子里有什么。
      空杯时整条不显示——杯子那块已经写了“杯子是空的”，这里再来一条只会显得挤。 */
   function renderMiniCup(a, empty) {
-    var box = document.getElementById('miniCup');
-    if (!box) return;
-    if (empty) {
-      box.hidden = true;
-      box.innerHTML = '';
-      return;
-    }
-    box.hidden = false;
-    box.innerHTML = '<span class="mc-sum">杯子里 <b>' + a.nItems + '</b> 样 · <b>'
-      + Math.round(a.finalVol) + 'ml</b> · 约 <b>' + a.abv.toFixed(1) + '%</b></span>'
-      + '<span class="mc-actions"><button type="button" class="ghost mc-back" data-goto-cup="1">杯子</button>'
-      + '<button type="button" class="ghost mc-back" data-goto-result="1">看结果</button></span>';
+    document.getElementById('miniCup').hidden = empty;
+    document.getElementById('miniCupState').innerHTML = empty ? ''
+      : '<b>' + Math.round(a.finalVol) + ' ml</b><span>' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%</span>';
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
@@ -3578,14 +3569,21 @@
       }
     }
 
-    document.getElementById('glassPreview').innerHTML =
-      '<defs><clipPath id="gclip"><path d="' + polyPath(art.inner) + '"/></clipPath></defs>' +
-      '<g clip-path="url(#gclip)">' + ice + dots + '</g>' +
-      '<path class="g-line" d="' + art.outer + '"/>' +
+    var outline = '<path class="g-line" d="' + art.outer + '"/>' +
       (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
       (art.stem ? '<path class="g-line" d="' + art.stem + '"/>' : '') +
       (art.foot ? '<path class="g-line" d="' + art.foot + '"/>' : '') +
       (art.handle ? '<path class="g-line" d="' + art.handle + '"/>' : '');
+    var clipPath = polyPath(art.inner);
+    function glassMarkup(clipId) {
+      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
+        '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
+    }
+    document.getElementById('glassPreview').innerHTML = glassMarkup('gclip');
+    var miniature = document.getElementById('miniGlass');
+    // 矮杯在原坐标里靠底，缩略图少留一点上方空白。两张图的粒子与轮廓相同。
+    miniature.setAttribute('viewBox', art === GLASS_ART.rocks || art === GLASS_ART.shot ? '0 64 100 86' : '0 0 100 150');
+    miniature.innerHTML = empty ? '' : glassMarkup('mini-gclip');
 
     /* 上限要按"这只杯子现在的冰量"算：不加冰能倒的比满冰多得多。
        以前这里用的是 g.liquidMax（满冰的固定值），跟上面那行显示的上限对不上。 */
@@ -3745,6 +3743,10 @@
     if (t.dataset.gotoResult !== undefined) {
       if (currentPage() !== 'bar') setPage('bar', true);
       document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (t.dataset.gotoStage !== undefined) {
+      document.getElementById('cupStage').scrollIntoView({ block: 'start' });
       return;
     }
     if (t.dataset.toastUndo !== undefined) {

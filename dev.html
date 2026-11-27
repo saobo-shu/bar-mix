@@ -264,7 +264,16 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
       <h2>材料库</h2>
       <button type="button" class="ghost" id="riskyBtn" aria-pressed="false">隐藏高风险</button>
     </div>
-    <div class="minicup" id="miniCup" aria-live="polite"></div>
+    <aside class="minicup" id="miniCup" aria-label="实时杯中预览" hidden>
+      <button type="button" class="minicup-preview" data-goto-stage="1" aria-label="看完整杯图" title="看完整杯图">
+        <svg id="miniGlass" viewBox="0 0 100 150" aria-hidden="true"></svg>
+      </button>
+      <div class="minicup-state" id="miniCupState" aria-live="polite" aria-atomic="true"></div>
+      <div class="mc-actions">
+        <button type="button" class="mc-back" data-goto-cup="1">配料</button>
+        <button type="button" class="mc-back" data-goto-result="1">看风味</button>
+      </div>
+    </aside>
     <div class="havebar">
       <input type="search" id="libSearch" class="havesearch" placeholder="搜材料名、品牌…（跨分类找）" aria-label="搜索材料">
       <button type="button" class="ghost" id="libClear">清空</button>

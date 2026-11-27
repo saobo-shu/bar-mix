@@ -460,25 +460,33 @@ main {
 .p-result { order: 2; }
 .p-lib { order: 3; }
 
-/* 材料库顶部的小杯子摘要：加完材料不用滑回上面，也知道杯子里现在有什么。
-   空杯时整条隐藏；有酒时只留一行字，不再做成一条像输入框的横条。 */
+/* 小杯图只在材料库范围内停在顶栏下方，离开材料库后随页面滚走。 */
 .minicup {
-  position: sticky; top: 64px; z-index: 8;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin: 0 0 9px; padding: 4px 0 7px;
-  background: var(--card); border: 0; border-bottom: 1px solid var(--line);
-  border-radius: 0; font-size: 11.5px; color: var(--muted);
+  position: sticky; top: 70px; z-index: 8;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  margin: 0 0 12px; padding: 5px 7px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 11px;
+  box-shadow: 0 5px 13px -9px var(--text);
 }
 .minicup[hidden] { display: none; }
-.minicup b { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
-.minicup .mc-back {
-  border: 0; background: transparent; color: var(--amber);
-  padding: 0 2px; font-size: 11.5px; white-space: nowrap;
+.minicup-preview {
+  display: grid; place-items: center; width: 49px; height: 56px; padding: 1px;
+  border: 0; border-radius: 7px; background: #efe7d8;
 }
-/* 从空杯入口/小杯子摘要跳过去时，别让 sticky 顶栏盖住标题 */
-#cupPanel, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
-@media (max-width: 979px) {
-  .minicup { top: 60px; }
+.minicup-preview svg { display: block; width: 45px; height: 53px; }
+.minicup-state { display: grid; gap: 1px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.minicup-state b { color: var(--text); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.minicup .mc-back {
+  min-width: 42px; min-height: 40px; padding: 3px 5px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text); font-size: 12px; white-space: nowrap;
+}
+.minicup .mc-actions .mc-back:last-child { background: var(--bar-fill); color: var(--bar-accent-ink); }
+.minicup .mc-actions { gap: 3px; }
+/* 从快捷入口跳过去时，别让 sticky 顶栏盖住标题。 */
+#cupPanel, #cupStage, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
+@media (max-width: 520px) {
+  .minicup { top: 55px; gap: 7px; }
+  .minicup .mc-back { min-width: 44px; min-height: 44px; }
 }
 
 .panel {
@@ -1148,8 +1156,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .p-result #radar { max-width: 260px; }
 .p-result #radar .axis { font-size: 14px; }
 .p-result .top-flavor, .p-result .famline { text-align: left; }
-.minicup .mc-actions .mc-back { min-height: 34px; }
-.minicup .mc-actions .mc-back:last-child { padding: 3px 8px; border-radius: 6px; background: var(--bar-fill); color: var(--bar-accent-ink); }
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
@@ -1163,7 +1169,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   .cup-welcome-links { column-gap: 9px; }
   .ci-ctl { grid-template-columns: 38px minmax(42px, auto) 38px 34px; }
   .ci-ctl .rnd { min-height: 44px; }
-  .minicup .mc-actions .mc-back { min-height: 44px; }
 }
 @media (max-width: 350px) {
   .p-cup.is-empty .plate { width: 58px; }
@@ -1397,7 +1402,16 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
       <h2>材料库</h2>
       <button type="button" class="ghost" id="riskyBtn" aria-pressed="false">隐藏高风险</button>
     </div>
-    <div class="minicup" id="miniCup" aria-live="polite"></div>
+    <aside class="minicup" id="miniCup" aria-label="实时杯中预览" hidden>
+      <button type="button" class="minicup-preview" data-goto-stage="1" aria-label="看完整杯图" title="看完整杯图">
+        <svg id="miniGlass" viewBox="0 0 100 150" aria-hidden="true"></svg>
+      </button>
+      <div class="minicup-state" id="miniCupState" aria-live="polite" aria-atomic="true"></div>
+      <div class="mc-actions">
+        <button type="button" class="mc-back" data-goto-cup="1">配料</button>
+        <button type="button" class="mc-back" data-goto-result="1">看风味</button>
+      </div>
+    </aside>
     <div class="havebar">
       <input type="search" id="libSearch" class="havesearch" placeholder="搜材料名、品牌…（跨分类找）" aria-label="搜索材料">
       <button type="button" class="ghost" id="libClear">清空</button>
@@ -8045,18 +8059,9 @@ var qrcode = function() {
   /* 材料库顶部的小杯子摘要：加完材料，不用滑回上面也知道杯子里有什么。
      空杯时整条不显示——杯子那块已经写了“杯子是空的”，这里再来一条只会显得挤。 */
   function renderMiniCup(a, empty) {
-    var box = document.getElementById('miniCup');
-    if (!box) return;
-    if (empty) {
-      box.hidden = true;
-      box.innerHTML = '';
-      return;
-    }
-    box.hidden = false;
-    box.innerHTML = '<span class="mc-sum">杯子里 <b>' + a.nItems + '</b> 样 · <b>'
-      + Math.round(a.finalVol) + 'ml</b> · 约 <b>' + a.abv.toFixed(1) + '%</b></span>'
-      + '<span class="mc-actions"><button type="button" class="ghost mc-back" data-goto-cup="1">杯子</button>'
-      + '<button type="button" class="ghost mc-back" data-goto-result="1">看结果</button></span>';
+    document.getElementById('miniCup').hidden = empty;
+    document.getElementById('miniCupState').innerHTML = empty ? ''
+      : '<b>' + Math.round(a.finalVol) + ' ml</b><span>' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%</span>';
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
@@ -10199,14 +10204,21 @@ var qrcode = function() {
       }
     }
 
-    document.getElementById('glassPreview').innerHTML =
-      '<defs><clipPath id="gclip"><path d="' + polyPath(art.inner) + '"/></clipPath></defs>' +
-      '<g clip-path="url(#gclip)">' + ice + dots + '</g>' +
-      '<path class="g-line" d="' + art.outer + '"/>' +
+    var outline = '<path class="g-line" d="' + art.outer + '"/>' +
       (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
       (art.stem ? '<path class="g-line" d="' + art.stem + '"/>' : '') +
       (art.foot ? '<path class="g-line" d="' + art.foot + '"/>' : '') +
       (art.handle ? '<path class="g-line" d="' + art.handle + '"/>' : '');
+    var clipPath = polyPath(art.inner);
+    function glassMarkup(clipId) {
+      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
+        '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
+    }
+    document.getElementById('glassPreview').innerHTML = glassMarkup('gclip');
+    var miniature = document.getElementById('miniGlass');
+    // 矮杯在原坐标里靠底，缩略图少留一点上方空白。两张图的粒子与轮廓相同。
+    miniature.setAttribute('viewBox', art === GLASS_ART.rocks || art === GLASS_ART.shot ? '0 64 100 86' : '0 0 100 150');
+    miniature.innerHTML = empty ? '' : glassMarkup('mini-gclip');
 
     /* 上限要按"这只杯子现在的冰量"算：不加冰能倒的比满冰多得多。
        以前这里用的是 g.liquidMax（满冰的固定值），跟上面那行显示的上限对不上。 */
@@ -10366,6 +10378,10 @@ var qrcode = function() {
     if (t.dataset.gotoResult !== undefined) {
       if (currentPage() !== 'bar') setPage('bar', true);
       document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (t.dataset.gotoStage !== undefined) {
+      document.getElementById('cupStage').scrollIntoView({ block: 'start' });
       return;
     }
     if (t.dataset.toastUndo !== undefined) {
