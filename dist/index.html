@@ -481,7 +481,7 @@ main {
 .minicup-label { font-size: 12px; font-weight: 650; }
 .minicup-state { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .minicup-state b { color: var(--text); font-weight: 650; }
-#page-bar.pantry-in-view :is(.p-result:has(#cupStage:not([hidden])), .minicup) { visibility: hidden; }
+#page-bar.pantry-in-view :is(.result-overview:has(#cupStage:not([hidden])), .minicup) { visibility: hidden; }
 /* 从快捷入口跳过去时，别让 sticky 顶栏盖住标题。 */
 #cupPanel, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 76px; }
 @media (max-width: 520px) {
@@ -1052,7 +1052,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .workspace-head .ghost[aria-expanded="true"] { background: var(--bar-fill); color: var(--bar-accent-ink); }
 .p-howto .panel-head h3 { margin: 0; font-size: 16px; }
 #page-bar .cols { gap: 16px; }
-#page-bar .p-cup, #page-bar .p-result, #page-bar .p-lib { padding: clamp(15px, 1.65vw, 23px); }
+#page-bar :is(.p-cup, .result-overview, .result-inspector, .p-lib) { padding: clamp(15px, 1.65vw, 23px); }
 :is(.p-cup, .p-lib) > .panel-head { align-items: center; gap: 8px; margin-bottom: 14px; }
 .p-cup > .panel-head h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.28; overflow-wrap: anywhere; }
 .p-lib > .panel-head h2 { font-size: 18px; }
@@ -1134,8 +1134,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 #glassSummary b { font-size: 15px; color: var(--text); }
 .result-flavors { color: var(--bar-accent-ink); font-weight: 580; }
 .result-flavors:empty, #page-bar .advice:empty { display: none; }
-.result-inspector { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
-.result-inspector:focus-visible { outline: 2px solid var(--amber-d); outline-offset: 3px; }
+.result-inspector { margin-top: 10px; }
 .p-result .adv { background: var(--bar-stage); font-size: 14px; padding: 10px 12px; color: var(--text); }
 .p-result .adv.warn { background: var(--danger-bg); }
 .adv-label { display: block; margin-bottom: 2px; font-size: 12px; color: var(--bar-accent-ink); }
@@ -1148,20 +1147,14 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
-  #page-bar .col-b { display: block; align-self: stretch; }
+  #page-bar .col-b { display: flex; flex-direction: column; align-self: stretch; }
+  .p-result { flex: 1; }
   .minicup { display: none; }
 }
 @media (min-width: 960px) and (min-height: 530px) {
-  .p-result {
-    --result-detail-limit: 290px;
-    position: sticky; top: 76px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px);
-    display: flex; flex-direction: column;
-  }
-  /* 下方明细可以滚动，右栏底部给常显杯图和风味图留足停靠空间。 */
-  .p-result:has(#cupStage:not([hidden])) { margin-bottom: calc(-1 * var(--result-detail-limit)); }
-  .result-overview { flex: none; }
-  .result-inspector { min-height: 0; max-height: var(--result-detail-limit); overflow-y: auto; scrollbar-width: thin; }
-  .p-have { position: relative; z-index: 1; }
+  /* 概览留在右栏上方，展开的明细随整页滚动。 */
+  .result-overview { position: sticky; top: 76px; z-index: 1; }
+  .result-inspector summary { scroll-margin-top: min(460px, 70vh); }
 }
 @media (max-width: 480px) {
   #page-bar { gap: 12px; }
@@ -1425,8 +1418,8 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
     <div class="col-b" id="resultAnchor">
 
   <!-- 杯图、综合评分和风味图一起显示，详情在下方展开 -->
-  <section class="panel p-result" aria-labelledby="resultHeading">
-    <div class="result-overview">
+  <section class="p-result" aria-labelledby="resultHeading">
+    <div class="result-overview panel">
       <div class="panel-head">
         <div class="result-title">
           <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
@@ -1452,7 +1445,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
         </figure>
       </div>
     </div>
-    <div class="result-inspector" id="resultContent" role="region" aria-label="调整建议与详细数据" tabindex="0" hidden>
+    <div class="result-inspector panel" id="resultContent" role="region" aria-label="调整建议与详细数据" hidden>
       <ul class="advice" id="advice"></ul>
       <details class="result-more" id="adviceMore" hidden>
         <summary>更多调整建议</summary>

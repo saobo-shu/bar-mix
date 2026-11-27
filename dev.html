@@ -286,8 +286,8 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
     <div class="col-b" id="resultAnchor">
 
   <!-- 杯图、综合评分和风味图一起显示，详情在下方展开 -->
-  <section class="panel p-result" aria-labelledby="resultHeading">
-    <div class="result-overview">
+  <section class="p-result" aria-labelledby="resultHeading">
+    <div class="result-overview panel">
       <div class="panel-head">
         <div class="result-title">
           <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
@@ -313,7 +313,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         </figure>
       </div>
     </div>
-    <div class="result-inspector" id="resultContent" role="region" aria-label="调整建议与详细数据" tabindex="0" hidden>
+    <div class="result-inspector panel" id="resultContent" role="region" aria-label="调整建议与详细数据" hidden>
       <ul class="advice" id="advice"></ul>
       <details class="result-more" id="adviceMore" hidden>
         <summary>更多调整建议</summary>

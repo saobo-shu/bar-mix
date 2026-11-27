@@ -347,7 +347,7 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
       || els.resultHeading.textContent !== '威士忌酸' || !els.resultFlavors.textContent.includes('风味估算')
       || !els.cupSettingsSummary.textContent.includes('摇和') || els.saveBtn.hidden)
     bad('工作台', '首页试做没有装杯或切换成有结果状态');
-  const overview = dev.slice(dev.indexOf('class="result-overview"'), dev.indexOf('class="result-inspector"'));
+  const overview = dev.slice(dev.indexOf('class="result-overview '), dev.indexOf('class="result-inspector '));
   if (!['resultScore', 'filledGlassSlot', 'radar'].every(id => overview.includes('id="' + id + '"'))
       || overview.includes('<details') || els.resultScore.hidden || !els.bigScore.textContent
       || !els.radar.innerHTML.includes('class="shape"'))
