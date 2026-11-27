@@ -24,6 +24,7 @@ global.document = {
   getElementById(id) {
     if (!els[id]) els[id] = { innerHTML: '', textContent: '', hidden: false, dataset: {},
       setAttribute() {}, addEventListener() {}, scrollIntoView() {}, closest() { return null; },
+      appendChild(child) { child.parentNode = this; return child; },
       classList: mkClassList() };
     return els[id];
   },
@@ -188,19 +189,19 @@ console.log('\n--- 点击交互（模拟真实点击，不是读代码）---');
   if (!ok2) bad('交互', '输入非法值后没恢复默认，当前 ' + back.toFixed(1) + '%');
 
   global.window.prompt = function () { return null; };
-  /* 点杯子里的那一行 → 展开/收起完整说明 */
-  /* 注意：这一行在真实页面里是 <div>，不是 <button>。
-     所以这里必须按 div 模拟——否则测不出"只认 button"那个 bug。 */
+  /* 点杯中材料名 → 展开/收起完整说明 */
   B.state.glass = 'icecup'; B.state.iceLevel = 'full';
   B.load([['tanqueray', 45], ['sunquick', 30]]);
-  const foldBefore = els['cupList'].innerHTML.indexOf('看全部 ▾') >= 0;
-  fire({ expand: 'sunquick' }, 'div');
+  const foldBefore = /data-expand="sunquick" aria-expanded="false"/.test(els.cupList.innerHTML)
+    && !els.cupList.innerHTML.includes('class="ci-note"');
+  fire({ expand: 'sunquick' });
   const opened = els['cupList'].innerHTML.indexOf('cup-item open') >= 0
-    && els['cupList'].innerHTML.indexOf('收起 ▴') >= 0;
-  fire({ expand: 'sunquick' }, 'div');
+    && /data-expand="sunquick" aria-expanded="true"/.test(els.cupList.innerHTML)
+    && els.cupList.innerHTML.includes('class="ci-note"');
+  fire({ expand: 'sunquick' });
   const closed = els['cupList'].innerHTML.indexOf('cup-item open') < 0;
   console.log('  ' + (foldBefore && opened && closed ? '✅' : '❌')
-    + ' 点说明那一行（div 元素）：展开 → 收起');
+    + ' 点材料名称：展开 → 收起');
   if (!(foldBefore && opened && closed)) bad('交互', '点说明那一行不能展开/收起');
 
   /* 反向验证：一个既不是 button、也没有 data-expand 的元素，点了应该什么都不做 */
@@ -332,14 +333,24 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   if (!honestVerdict) bad('文案', '高分评语没有留"你自己尝一口"的余地');
 
   B.load([]);
-  if (!els.resultContent.hidden || els.resultEmpty.hidden || !els.topScoreChip.hidden || !els.sideCup.hidden
-      || !els.cupMetrics.hidden || !els.saveBtn.hidden || els.codeBtn.textContent !== '导入配方码')
+  if (!els.resultContent.hidden || els.resultEmpty.hidden || !els.topResultBtn.hidden || !els.sideCup.hidden
+      || !els.cupStage.hidden || els.glassPlate.parentNode !== els.emptyGlassSlot
+      || !els.saveBtn.hidden || els.codeBtn.textContent !== '导入配方码')
     bad('工作台', '空杯状态暴露占位分数或藏起导入入口');
   fire({ startSour: '1' });
-  if (els.resultContent.hidden || !els.resultEmpty.hidden || els.cupMetrics.hidden || els.topScoreChip.hidden
+  if (els.resultContent.hidden || !els.resultEmpty.hidden || els.cupStage.hidden || els.topResultBtn.hidden
+      || els.glassPlate.parentNode !== els.filledGlassSlot || els.cupHeading.textContent !== '杯中配料'
       || els.resultHeading.textContent !== '威士忌酸' || !els.resultFlavors.textContent.includes('风味估算')
       || !els.cupSettingsSummary.textContent.includes('摇和') || els.saveBtn.hidden)
     bad('工作台', '首页试做没有装杯或切换成有结果状态');
+  if (!/<svg id="glassPreview"[^>]*viewBox="0 0 100 150"/.test(dev))
+    bad('工作台', '颗粒杯图缺少与画布坐标一致的 viewBox，窄屏会裁切');
+  const sugarColor = els.cupList.innerHTML.match(/data-expand="syrup"[^>]*><span[^>]*--ingredient-color:(#[0-9a-f]{6})/);
+  const sugarDots = svg => sugarColor ? (svg.match(new RegExp('<circle[^>]*fill="' + sugarColor[1] + '"', 'g')) || []).length : 0;
+  const before = sugarDots(els.glassPreview.innerHTML);
+  fire({ act: 'plus', id: 'syrup' });
+  if (!before || sugarDots(els.glassPreview.innerHTML) <= before || B.state.cup.get('syrup') !== 20)
+    bad('工作台', '加糖浆后，和配料色点同色的颗粒没有增加');
   B.state.glass = 'highball'; B.state.iceLevel = 'full'; B.state.method = 'shake';
   B.load([['gin', 40], ['tonic', 90]]);
   if (!els.advice.innerHTML.includes('不能进摇壶') || els.adviceExtra.innerHTML.includes('不能进摇壶'))
@@ -404,27 +415,26 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
 console.log('\n--- 侧栏：当前杯子 / 快捷入口 ---');
 (function () {
   const dev = fs.readFileSync(path.join(__dirname, 'dev.html'), 'utf8');
-  const hasNodes = /id="sideCup"/.test(dev) && /id="sideScore"/.test(dev)
+  const hasNodes = /id="sideCup"/.test(dev) && /id="sideMeta"/.test(dev)
     && /id="sideFavN"/.test(dev) && /data-side-tab="favs"/.test(dev)
     && /data-tip-next/.test(dev);
   console.log('  ' + (hasNodes ? '✅' : '❌') + ' 侧栏有当前杯子和快捷入口');
   if (!hasNodes) bad('侧栏', '侧栏缺少当前杯子/快捷入口节点');
 
   B.load([]);
-  const emptySide = els.sideScore.textContent === '--'
+  const emptySide = els.sideCup.hidden
     && (els.sideMeta.textContent || '').indexOf('空') >= 0;
-  console.log('  ' + (emptySide ? '✅' : '❌') + ' 空杯时侧栏写「-- / 杯子是空的」');
-  if (!emptySide) bad('侧栏', '空杯时侧栏没清空：' + els.sideScore.textContent + ' / ' + els.sideMeta.textContent);
+  console.log('  ' + (emptySide ? '✅' : '❌') + ' 空杯时侧栏隐藏杯子摘要');
+  if (!emptySide) bad('侧栏', '空杯时侧栏没清空：' + els.sideMeta.textContent);
 
   B.preset(1);
-  const scoreText = els.sideScore.textContent;
   const metaText = els.sideMeta.textContent || '';
-  const okSide = /^\d+$/.test(scoreText) && metaText.indexOf('样') >= 0
+  const okSide = !els.sideCup.hidden && metaText.indexOf('样') >= 0
     && metaText.indexOf('ml') >= 0 && metaText.indexOf('%') >= 0
     && els.sideItems.innerHTML.indexOf('<div>') >= 0;
   console.log('  ' + (okSide ? '✅' : '❌') + ' 有酒时侧栏跟着变成 '
-    + scoreText + ' 分 · ' + metaText);
-  if (!okSide) bad('侧栏', '有酒时侧栏没更新：' + scoreText + ' / ' + metaText);
+    + metaText);
+  if (!okSide) bad('侧栏', '有酒时侧栏没更新：' + metaText);
 
   B.menu.fav('黑俄罗斯');
   const favN = els.sideFavN.textContent;
@@ -1011,19 +1021,16 @@ console.log('\n--- 三种模式 ---');
   console.log('  ' + (fm2 === 'mocktail' ? '✅' : '❌') + ' 处女酸酒（青柠+糖+苏打）也是 Mocktail，不是菲士');
   if (fm2 !== 'mocktail') bad('模式', '无酒精酸酒被分到 ' + fm2);
 
-  /* 右上角小条：纯饮/单料不能偷偷显示分数 */
+  /* 纯饮/单料保留风味入口，但不会出现分数。 */
   B.state.glass = 'shot'; B.state.iceLevel = 'none';
   B.load([['macallan', 45]]);
-  const topNeat = els.scoreNum.textContent === '--'
-    && (els.scoreLbl.textContent || '').indexOf('不评分') >= 0;
+  const topNeat = els.resultScore.hidden && els.bigScore.textContent === '' && !els.topResultBtn.hidden;
   B.state.glass = 'highball'; B.state.iceLevel = 'full';
   B.load([['coke', 45]]);
-  const topSingle = els.scoreNum.textContent === '—'
-    && (els.scoreLbl.textContent || '').indexOf('只是材料') >= 0;
+  const topSingle = els.resultScore.hidden && els.bigScore.textContent === '' && !els.topResultBtn.hidden;
   console.log('  ' + (topNeat && topSingle ? '✅' : '❌')
-    + ' 纯饮/单料时右上角也不显示分数（' + els.scoreNum.textContent + ' / ' + els.scoreLbl.textContent + '）');
-  if (!(topNeat && topSingle)) bad('模式', '右上角分数没关掉：neat='
-    + els.scoreNum.textContent + '/' + els.scoreLbl.textContent);
+    + ' 纯饮/单料可以看结果，但不显示分数');
+  if (!(topNeat && topSingle)) bad('模式', '纯饮/单料的评分区出现了数字，或风味入口被隐藏');
   B.load([]);
 })();
 

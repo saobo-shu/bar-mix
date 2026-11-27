@@ -127,6 +127,7 @@ function bootWith(pageId) {
     getElementById(id) {
       if (!els[id]) els[id] = { innerHTML: '', textContent: '', hidden: false, dataset: {},
         setAttribute() {}, addEventListener() {}, scrollIntoView() {}, closest() { return null; },
+        appendChild(child) { child.parentNode = this; return child; },
         classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } } };
       return els[id];
     },

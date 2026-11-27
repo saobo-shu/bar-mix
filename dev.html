@@ -84,13 +84,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
       <p id="topSub">挑材料 → 实时风味图 → 评分与调整建议</p>
     </div>
   </div>
-  <div class="scorechip" id="topScoreChip" hidden>
-    <div class="mini" id="miniBars" aria-hidden="true"></div>
-    <div class="chipScore">
-      <span class="num" id="scoreNum">--</span>
-      <span class="lbl" id="scoreLbl">等待加料</span>
-    </div>
-  </div>
+  <button type="button" class="ghost top-result" id="topResultBtn" data-goto-result="1" hidden>看风味</button>
   <button type="button" class="ghost themebtn" id="themeBtn" aria-pressed="false" title="切换浅色 / 深色">浅色</button>
 </header>
 
@@ -104,7 +98,6 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
       <!-- 侧栏里的当前杯子：宽屏时下面不再是一整块空白 -->
       <div class="sidecup" id="sideCup" hidden>
         <div class="sc-head"><span>当前杯子</span><button type="button" class="sc-back" data-goto-cup="1">回到杯子 ↑</button></div>
-        <div class="sc-main"><b id="sideScore">--</b><span id="sideBand">等待加料</span></div>
         <p class="sc-meta" id="sideMeta">杯子是空的 · 从材料库点几样</p>
         <div class="sc-items" id="sideItems"></div>
       </div>
@@ -144,7 +137,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>把材料放进杯子</summary>
         <div class="body">
           <ul>
-            <li>在 <b>③ 材料库</b> 点一下材料名，它就进杯子了；再点一下加一份。</li>
+            <li>在 <b>材料库</b> 点一下材料名，它就进杯子了；再点一下加一份。</li>
             <li>杯子那一行右边的 <b>− / +</b> 调分量（一次 5ml），<b>✕</b> 拿掉。</li>
             <li>点<b>材料名那一行</b>会展开完整说明：风味、在哪买、没冰箱能放多久。</li>
             <li>只有一瓶基酒也没关系——先倒进去，再用右上角的 <b>「换基酒」</b> 换成你手上那瓶。</li>
@@ -172,7 +165,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
       </details>
 
       <details>
-        <summary>四个开关（都在「① 杯子里」）</summary>
+        <summary>杯型、口味、冰量、做法和评分（都在「调制设置」）</summary>
         <div class="body">
           <ul>
             <li><b>口味</b>（清淡 / 标准 / 浓烈）：决定"多少度才算正好"。它只管<b>浓度</b>这一项，不影响别的。</li>
@@ -219,10 +212,10 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
   <div class="cols">
   <div class="col-a">
 
-  <!-- ① 杯子 -->
+  <!-- 杯中配料 -->
   <section class="panel p-cup is-empty" id="cupPanel">
     <div class="panel-head">
-      <h3>杯子里</h3>
+      <h3 id="cupHeading" tabindex="-1">杯子里</h3>
       <div class="cup-head-acts">
         <button type="button" class="bar-primary" id="cupAddBtn" data-goto-lib="1" hidden>加材料</button>
         <details class="cup-menu" id="cupMenu">
@@ -237,13 +230,9 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         </details>
       </div>
     </div>
-    <div class="glassrow">
-      <div class="plate"><svg id="glassPreview" class="glasssvg" role="img" aria-label="杯子预览"></svg></div>
-      <div class="glassside" id="cupMetrics" hidden>
-        <div class="stats" id="stats"></div>
-        <p class="hint glassnote" id="glassNote"></p>
-      </div>
-      <div class="cup-welcome" id="cupEmpty">
+    <div class="glassrow" id="cupEmpty">
+      <div id="emptyGlassSlot"><div class="plate" id="glassPlate"><svg id="glassPreview" class="glasssvg" viewBox="0 0 100 150" role="img" aria-label="杯中材料颗粒图"></svg></div></div>
+      <div class="cup-welcome">
         <h4>调你的第一杯</h4>
         <p>从一杯威士忌酸开始，改改比例，看看风味怎么变。</p>
         <button type="button" class="bar-primary" data-start-sour="1">试做威士忌酸 <span aria-hidden="true">→</span></button>
@@ -253,10 +242,9 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         </div>
       </div>
     </div>
-    <div class="mixbar" id="mixBar"></div>
-    <div class="recipenote" id="recipeNote"></div>
     <div class="swap-panel" id="swapPanel" hidden></div>
     <div class="cup-list" id="cupList"></div>
+    <div class="recipenote" id="recipeNote"></div>
     <details class="cup-settings" id="cupSettings">
       <summary><b>调制设置</b><span id="cupSettingsSummary">便利店冰杯 · 满冰 · 兑和</span></summary>
       <div class="cup-settings-body">
@@ -270,10 +258,10 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
     </details>
   </section>
 
-  <!-- ③ 材料库 -->
+  <!-- 材料库 -->
   <section class="panel p-lib" id="libPanel">
     <div class="panel-head">
-      <h2>③ 材料库</h2>
+      <h2>材料库</h2>
       <button type="button" class="ghost" id="riskyBtn" aria-pressed="false">隐藏高风险</button>
     </div>
     <div class="minicup" id="miniCup" aria-live="polite"></div>
@@ -289,7 +277,24 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
     </div><!-- /col-a -->
     <div class="col-b">
 
-  <!-- ② 风味图 + 评分 -->
+  <section class="panel cup-stage" id="cupStage" aria-labelledby="cupStageHeading" hidden>
+    <div class="cup-stage-preview">
+      <div id="filledGlassSlot"></div>
+      <div class="cup-stage-caption">
+        <h3 id="cupStageHeading">杯中组成</h3>
+        <p id="glassSummary"></p>
+        <p class="hint">颗粒颜色对应配料表里的色点。</p>
+      </div>
+    </div>
+    <details class="result-more cup-stage-details" id="glassDetails">
+      <summary>杯量与稀释</summary>
+      <div class="stats" id="stats"></div>
+      <p class="hint glassnote" id="glassNote"></p>
+      <div class="mixbar" id="mixBar"></div>
+    </details>
+  </section>
+
+  <!-- 风味图与评分 -->
   <section class="panel p-result" id="resultAnchor">
     <div class="panel-head">
       <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
@@ -305,16 +310,16 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>更多调整建议</summary>
         <ul class="advice" id="adviceExtra"></ul>
       </details>
-      <div class="result-grid">
-        <div class="verdict">
-          <div class="big-score" id="resultScore"><b id="bigScore"></b><span id="scoreUnit"> / 100</span></div>
-          <p class="v-title" id="verdictTitle"></p>
-          <p class="v-text" id="verdictText"></p>
-        </div>
-        <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
-      </div>
       <details class="result-more result-breakdown" id="resultDetails">
         <summary>风味与评分明细</summary>
+        <div class="result-grid">
+          <div class="verdict">
+            <div class="big-score" id="resultScore"><b id="bigScore"></b><span id="scoreUnit"> / 100</span></div>
+            <p class="v-title" id="verdictTitle"></p>
+            <p class="v-text" id="verdictText"></p>
+          </div>
+          <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
+        </div>
         <p class="top-flavor" id="topFlavor"></p>
         <p class="famline" id="famLine"></p>
         <div class="subs" id="subScores"></div>

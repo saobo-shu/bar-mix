@@ -122,22 +122,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand p { margin: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) {
-  /* 窄屏顶栏只留品牌名，副标题让位给分数/主题按钮 */
+  /* 窄屏顶栏先收起副标题。 */
   .brand p { display: none; }
 }
-@media (max-width: 420px) {
-  /* 更窄时先收起纯装饰的小柱状图，别和分数挤标题 */
-  .mini { display: none; }
-  .chipScore .num { font-size: 20px; }
-}
-
-.scorechip { display: flex; align-items: center; gap: 9px; flex: none; }
-.scorechip[hidden], .sidecup[hidden], #page-bar [hidden] { display: none; }
-.mini { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
-.mini i { display: block; width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--amber), rgba(224, 163, 92, .25)); }
-.chipScore { text-align: right; line-height: 1.15; }
-.chipScore .num { font-size: 22px; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
-.chipScore .lbl { display: block; font-size: 10.5px; color: var(--muted); }
+.top-result { flex: none; white-space: nowrap; }
+.top-result[hidden], .sidecup[hidden], #page-bar [hidden] { display: none; }
 .themebtn { margin-left: auto; flex: none; font-size: 11.5px; padding: 4px 10px; }
 
 /* ---------------- 布局 ---------------- */
@@ -196,9 +185,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .sc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--muted); }
 .sc-back { border: 0; background: transparent; color: var(--amber); font-size: 10.5px; padding: 0; white-space: nowrap; }
-.sc-main { display: flex; align-items: baseline; gap: 6px; }
-.sc-main b { font-size: 28px; line-height: 1; color: var(--amber); font-variant-numeric: tabular-nums; }
-.sc-main span { font-size: 10.5px; color: var(--muted); }
 .sc-meta { margin: 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
 .sc-items { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; }
 .sc-items div { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; line-height: 1.45; color: var(--muted); }
@@ -615,8 +601,6 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .glasssvg { width: 100%; height: auto; display: block; }
 .g-line { fill: none; stroke: #3b3229; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .g-ice { fill: rgba(255, 255, 255, .5); stroke: #3b3229; stroke-width: 1.3; }
-.glassside { flex: 1; min-width: 190px; }
-.glassside .stats { margin-bottom: 8px; }
 .glassnote { margin: 0; line-height: 1.65; }
 
 /* ---------------- 这杯酒最后的构成：酒液 / 做法加水 / 冰化水 ---------------- */
@@ -772,30 +756,22 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .st-l { display: block; font-size: 11px; color: var(--muted); }
 .st-v { display: block; font-size: 17px; font-weight: 600; color: var(--amber); font-variant-numeric: tabular-nums; }
 
-.cup-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-width: 0; }
+.cup-list { border-block-start: 1px solid var(--line); min-width: 0; }
+.cup-list:empty { display: none; }
 .cup-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px;
-  min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px;
+  border-block-end: 1px solid var(--line); min-height: 54px; padding: 7px 3px;
 }
-/* 这一行以前会被"挤爆"：note 上写了 max-width: 46vw，在宽屏上等于 600 多像素，
-   于是整行比面板还宽，− / + / ✕ 三个按钮被推到面板外面（+ 露一半、✕ 全没了）。
-   现在不给固定宽度，只让它自己挤，按钮永远留在面板内。 */
-.ci-main { min-width: 0; flex: 1 1 auto; }
-.ci-main { cursor: pointer; }
-/* 名字那一行：名字自己可以缩写，但"高风险 / 冷藏"这些标签要永远露出来。
-   所以这一行是 flex，只有 .ci-t 会让步——手机窄屏上再也不会把标签挤没。 */
-.ci-name { display: flex; align-items: center; gap: 4px; font-size: 13.5px; min-width: 0; }
-.ci-name > .ci-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ci-name > .risk, .ci-name > .tempchip { flex: none; }
-.ci-note { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.ci-fold { display: block; font-size: 10.5px; color: var(--amber); margin-top: 2px; opacity: .8; }
-/* 展开之后不再截断，说明整段可读 */
-.cup-item.open .ci-name > .ci-t,
-.cup-item.open .ci-note { white-space: normal; overflow: visible; text-overflow: clip; }
-.cup-item.open .ci-name { flex-wrap: wrap; }
-.cup-item.open .ci-note { line-height: 1.6; margin-top: 3px; }
-.ci-ctl { display: flex; align-items: center; gap: 3px; flex: none; }
+.ci-ingredient { min-width: 0; }
+.ci-main { display: flex; align-items: baseline; gap: 7px; max-width: 100%; padding: 0; color: var(--text); border: 0; background: none; text-align: start; }
+.ci-main:hover .ci-name { text-decoration: underline; text-underline-offset: 3px; }
+.ci-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ingredient-color); border: 1px solid var(--line); }
+.ci-name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.ci-fold { flex: none; font-size: 12px; color: var(--muted); }
+.ci-meta { display: flex; gap: 4px 5px; flex-wrap: wrap; align-items: center; padding-inline-start: 15px; margin-top: 3px; }
+.ci-meta:empty { display: none; }
+.ci-note { grid-column: 1 / -1; color: var(--prose); overflow-wrap: anywhere; margin: 0; padding: 2px 10px 5px 15px; font-size: 13px; }
+.ci-ctl { display: grid; grid-template-columns: 32px minmax(45px, auto) 32px 30px; align-items: center; gap: 3px; }
 .abvbtn {
   font-size: 11px; padding: 2px 7px; border-radius: 999px; margin-right: 2px;
   background: rgba(224, 163, 92, .14); border: 1px solid rgba(224, 163, 92, .45);
@@ -804,12 +780,13 @@ details.panel:not([open]) { padding-bottom: 13px; }
 }
 .abvbtn:active { background: var(--amber); color: var(--on-ink); }
 .rnd {
-  width: 30px; height: 30px; border-radius: 9px; line-height: 1;
-  background: var(--btn); border: 1px solid var(--line); font-size: 15px; color: var(--text);
+  width: 100%; min-height: 32px; padding: 0; border-radius: 7px; line-height: 1;
+  background: var(--tint); border: 1px solid var(--line); font-size: 16px; color: var(--text);
 }
 .rnd:active { background: var(--amber); color: var(--on-ink); }
-.rnd.del { color: var(--muted); font-size: 12px; }
-.ci-amt { min-width: 62px; text-align: center; font-size: 12.5px; color: var(--amber); font-variant-numeric: tabular-nums; }
+.rnd.del { background: none; border-color: transparent; color: var(--muted); }
+.rnd.del:hover { color: var(--red); }
+.ci-amt { text-align: center; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .ghost {
   background: transparent; border: 1px solid var(--line); color: var(--muted);
@@ -965,7 +942,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   /* 这里原来有个 position: sticky 的"悬浮风味图"（外加一个内部滚动条）。
      它被投诉过两次"跟着页面下来把文字遮住"，现在直接取消：
      右栏就是普通的一栏，跟着页面正常滚动，任何情况下都盖不住东西。 */
-  .ci-note { max-width: 22vw; }
   .big-score { font-size: 52px; }
 }
 
@@ -1060,7 +1036,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 #page-bar :is(button, summary):focus-visible { outline: 2px solid var(--amber-d); outline-offset: 3px; }
 
 .p-cup .glassrow { flex-wrap: nowrap; align-items: center; gap: clamp(12px, 2.3vw, 24px); margin-bottom: 14px; }
-.p-cup .glassside { min-width: 0; }
 .p-cup .plate { width: clamp(86px, 10vw, 126px); }
 .p-cup.is-empty .glassrow {
   min-height: 206px; border-radius: 13px; padding: clamp(12px, 2vw, 24px);
@@ -1077,9 +1052,18 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .cup-welcome-links { display: flex; flex-wrap: wrap; column-gap: 10px; margin-top: 3px; }
 .cup-welcome-links button { padding: 5px 0; min-height: 34px; background: none; border: 0; color: var(--bar-accent-ink); font-size: 12px; text-align: left; }
 .cup-welcome-links button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.p-cup .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
-.p-cup .stat { border: 0; background: transparent; padding: 0; }
-.p-cup .st-v { color: var(--text); }
+.cup-stage { order: 2; }
+.cup-stage-preview { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 23px); padding: 12px; border-radius: 11px; background: var(--bar-stage); }
+.cup-stage .plate { width: clamp(92px, 9vw, 122px); }
+.cup-stage-caption { min-width: 0; }
+.cup-stage-caption h3 { margin: 0; font-size: 18px; }
+.cup-stage-caption p { margin: 3px 0 0; }
+.cup-stage-caption #glassSummary { color: var(--bar-accent-ink); font-variant-numeric: tabular-nums; }
+.cup-stage .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cup-stage .mixbar { margin: 10px 0 0; }
+.cup-stage-details { margin-bottom: -5px; }
+.p-result { order: 3; }
+.p-lib { order: 4; }
 .cup-settings { border-top: 1px solid var(--line); margin-top: 13px; }
 .cup-settings > summary, .result-more > summary { display: flex; align-items: center; gap: 9px; min-height: 43px; font-size: 13px; color: var(--text); }
 .cup-settings > summary b { flex: none; font-weight: 600; }
@@ -1123,6 +1107,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
+  .cup-stage, .p-result, .p-lib { order: 0; }
 }
 @media (max-width: 480px) {
   #page-bar { gap: 12px; }
@@ -1130,6 +1115,8 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   .p-cup.is-empty .glassrow { align-items: start; }
   .p-cup.is-empty .plate { width: 76px; margin-top: 9px; }
   .cup-welcome-links { column-gap: 9px; }
+  .ci-ctl { grid-template-columns: 38px minmax(42px, auto) 38px 34px; }
+  .ci-ctl .rnd { min-height: 44px; }
   .minicup .mc-actions .mc-back { min-height: 44px; }
 }
 @media (max-width: 350px) {

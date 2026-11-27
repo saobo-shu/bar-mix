@@ -1307,28 +1307,27 @@
       var hint = fruitHint(g, amt);
       var open = state.open[id] ? ' open' : '';
       html += '<div class="cup-item' + open + '">' +
-        /* 点这一行展开/收起完整说明——之前说明被省略号截断，却没有看全文的办法 */
-        '<div class="ci-main" data-expand="' + id + '" title="点一下看完整说明">' +
-          '<span class="ci-name"><span class="ci-t">' + esc(g.name) +
-            (hint ? ' <i class="ci-eq">' + esc(hint) + '</i>' : '') +
-            '</span>' +
+        '<div class="ci-ingredient">' +
+          '<button type="button" class="ci-main" data-expand="' + id + '" aria-expanded="' + Boolean(state.open[id]) + '">' +
+            '<span class="ci-dot" aria-hidden="true" style="--ingredient-color:' + (CAT_STYLE[g.cat] || CAT_STYLE.mixer) + '"></span>' +
+            '<span class="ci-name">' + esc(g.name) + '</span>' +
+            '<span class="ci-fold" aria-hidden="true">' + (state.open[id] ? '−' : '+') + '</span>' +
+          '</button><div class="ci-meta">' +
+            (hint ? '<span class="ci-eq">' + esc(hint) + '</span>' : '') +
             (st.risk > 0 ? ' <span class="risk r' + st.risk + '">' + RISK_LABEL[st.risk] + '</span>' : '') +
             (hasTemp(g) ?
-              ' <span class="tempchip t-' + tempIdOf(g) + '" data-temp="' + id + '" role="button" tabindex="0"' +
+              ' <button type="button" class="tempchip t-' + tempIdOf(g) + '" data-temp="' + id + '"' +
               ' title="' + esc(tp.name + ' ' + tp.c + '℃　' + tp.note + '　点一下换一个温度') + '">'
-              + esc(tp.name) + '</span>' : '') +
-          '</span>' +
-          '<span class="ci-note">' + esc(g.note) + '</span>' +
-          '<span class="ci-fold">' + (state.open[id] ? '收起 ▴' : '看全部 ▾') + '</span>' +
-        '</div>' +
-        '<div class="ci-ctl">' +
-          (g.abv ? '<button type="button" class="abvbtn" data-abv="' + id + '" title="改酒精度——装瓶度数分国家版本，以你手上那瓶为准">'
-            + abvOf(g) + '%</button>' : '') +
-          '<button type="button" class="rnd" data-act="minus" data-id="' + id + '" aria-label="减少">−</button>' +
+              + esc(tp.name) + '</button>' : '') +
+            (g.abv ? '<button type="button" class="abvbtn" data-abv="' + id + '" title="改酒精度——以你手上那瓶为准">'
+              + abvOf(g) + '%</button>' : '') +
+          '</div></div>' +
+        '<div class="ci-ctl" role="group" aria-label="' + esc(g.name + '用量') + '">' +
+          '<button type="button" class="rnd" data-act="minus" data-id="' + id + '" aria-label="' + esc('减少' + g.name) + '">−</button>' +
           '<span class="ci-amt">' + fmtAmt(g, amt) + '</span>' +
-          '<button type="button" class="rnd" data-act="plus" data-id="' + id + '" aria-label="增加">+</button>' +
-          '<button type="button" class="rnd del" data-act="del" data-id="' + id + '" aria-label="拿掉">✕</button>' +
-        '</div></div>';
+          '<button type="button" class="rnd" data-act="plus" data-id="' + id + '" aria-label="' + esc('增加' + g.name) + '">+</button>' +
+          '<button type="button" class="rnd del" data-act="del" data-id="' + id + '" aria-label="' + esc('拿掉' + g.name) + '">×</button>' +
+        '</div>' + (state.open[id] ? '<p class="ci-note">' + esc(g.note) + '</p>' : '') + '</div>';
     });
     box.innerHTML = html;
     renderSwap();
@@ -1440,22 +1439,15 @@
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
-  function renderSideCup(a, empty, total, band) {
+  function renderSideCup(a, empty) {
     document.getElementById('sideCup').hidden = empty;
-    var score = document.getElementById('sideScore');
-    if (!score) return;
-    var bandEl = document.getElementById('sideBand');
     var meta = document.getElementById('sideMeta');
     var items = document.getElementById('sideItems');
     if (empty) {
-      score.textContent = '--';
-      if (bandEl) bandEl.textContent = '等待加料';
       if (meta) meta.textContent = '杯子是空的 · 从材料库点几样';
       if (items) items.innerHTML = '';
       return;
     }
-    score.textContent = (a.neatPour || a.singleSoft) ? '' : Math.round(total);
-    if (bandEl) bandEl.textContent = a.neatPour ? '纯饮' : (a.singleSoft ? '单一材料' : band[1]);
     if (meta) meta.textContent = a.nItems + ' 样 · ' + Math.round(a.finalVol) + 'ml · ' + a.abv.toFixed(1) + '%';
     if (!items) return;
     var rows = [], n = 0;
@@ -1519,9 +1511,11 @@
     var scored = !empty && !neat && !single;
     document.getElementById('resultEmpty').hidden = !empty;
     document.getElementById('resultContent').hidden = empty;
-    document.getElementById('topScoreChip').hidden = !scored;
+    document.getElementById('topResultBtn').hidden = empty;
     document.getElementById('resultScore').hidden = !scored;
-    document.getElementById('cupMetrics').hidden = empty;
+    document.getElementById('cupHeading').textContent = empty ? '杯子里' : '杯中配料';
+    document.getElementById('glassSummary').textContent = empty ? ''
+      : Math.round(a.finalVol) + ' ml · 预估 ' + a.abv.toFixed(1) + '%';
     document.getElementById('cupPanel').classList.toggle('is-empty', empty);
     ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
       document.getElementById(id).hidden = empty;
@@ -1531,12 +1525,6 @@
       (a.isHot ? '不加冰' : iceNow(glass).name), methodOf(state.method).name].join(' · ');
     document.getElementById('resultHeading').textContent = empty ? '这杯的风味'
       : (state.recipeName || (neat || single ? a.singleName : '我的配比'));
-
-    /* 顶部小条：纯饮和单料不显示分数，避免右上角偷偷跳出一个假分数 */
-    var mini = document.getElementById('miniBars');
-    mini.innerHTML = v.map(function (x, i) {
-      return '<i style="height:' + (12 + x * 88).toFixed(0) + '%" title="' + DIMS[i].name + '"></i>';
-    }).join('');
 
     /* 参数行 */
     document.getElementById('stats').innerHTML =
@@ -1550,10 +1538,6 @@
        没有配料的时候，"这杯酒好不好"不是这个工具能回答的问题——
        硬给一个分数等于装懂，而且早先版本会因为"雪莉桶甜得没有酸来抵消"
        把麦卡伦 12 年判得比占边白标低。 */
-    document.getElementById('scoreNum').textContent =
-      empty ? '--' : (neat ? '--' : (single ? '—' : Math.round(total)));
-    document.getElementById('scoreLbl').textContent =
-      empty ? '等待加料' : (neat ? '纯饮 · 不评分' : (single ? '只是材料' : band[1]));
     document.getElementById('bigScore').textContent = scored ? Math.round(total) : '';
     document.getElementById('verdictTitle').textContent =
       empty ? '先把材料放进杯子'
@@ -1718,7 +1702,7 @@
     /* 材料库顶部的迷你摘要（和上面这些数同一份） */
     renderMiniCup(a, empty);
     /* 侧栏的当前杯子摘要与收藏/特调数 */
-    renderSideCup(a, empty, total, band);
+    renderSideCup(a, empty);
     renderSideCounts();
 
     /* 这杯是哪条配方、这条配方的备注——原来备注挤在配方卡片里，
@@ -2571,7 +2555,7 @@
     state.refNotStocked = r.needs.map(notStockedName).filter(function (x) { return !!x; });
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
-    var anchor = document.getElementById('resultAnchor');
+    var anchor = document.getElementById('cupPanel');
     if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -3375,7 +3359,7 @@
     if (p >= 0) presetLoad(p);
     else loadRefRecipe(i);
     setPage('bar', true);
-    var anchor = document.getElementById('resultAnchor');
+    var anchor = document.getElementById('cupPanel');
     if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   /* 和用户点预设卡片走同一条路（BarMix.preset 就是它） */
@@ -3411,7 +3395,7 @@
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
     setPage('bar', true);
-    var anchor = document.getElementById('resultAnchor');
+    var anchor = document.getElementById('cupPanel');
     if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -3513,6 +3497,11 @@
   }
 
   function renderGlass() {
+    var empty = state.cup.size === 0;
+    var slot = document.getElementById(empty ? 'emptyGlassSlot' : 'filledGlassSlot');
+    var plate = document.getElementById('glassPlate');
+    if (plate.parentNode !== slot) slot.appendChild(plate);
+    document.getElementById('cupStage').hidden = empty;
     var g = glassOf(state.glass);
     var art = GLASS_ART[g.id] || GLASS_ART.icecup;
     var a = analyze();
@@ -3636,6 +3625,7 @@
     state.open = {};
     state.swapOpen = false;
     document.getElementById('cupMenu').open = false;
+    document.getElementById('glassDetails').open = false;
     document.getElementById('adviceMore').open = false;
     document.getElementById('resultDetails').open = false;
     hideToast();
@@ -3690,8 +3680,7 @@
     /* 之前这里只写 closest('button')，于是所有挂在 <div> 上的点击
        （比如"看全部"那一行）都被这一行挡掉了——点了没反应。
        现在把带自定义属性的元素也算进来。
-       温度标签是 <span>（它嵌在"点一下展开"的那一行里，用 span 才不会互相打架），
-       所以 [data-temp] 也必须在这个选择器里，否则点温度会变成展开说明。 */
+       材料库的温度标签仍是 <span>，需要直接识别 [data-temp]。 */
     var t = e.target.closest ? e.target.closest('button, [data-expand], [data-temp], [data-fav]') : null;
     var cupMenu = document.getElementById('cupMenu');
     if (cupMenu.open && e.target.closest && (!e.target.closest('#cupMenu') || e.target.closest('#cupMenu button')))
@@ -3722,10 +3711,10 @@
       presetLoad(fromStarter ? presetIndexByName('威士忌酸') : +t.dataset.sidePreset);
       setPage('bar', true);
       if (fromStarter) {
-        var heading = document.getElementById('resultHeading');
+        var heading = document.getElementById('cupHeading');
         if (heading.focus) heading.focus({ preventScroll: true });
       }
-      var sideAnchor = document.getElementById('resultAnchor');
+      var sideAnchor = document.getElementById('cupPanel');
       if (sideAnchor && sideAnchor.scrollIntoView) sideAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
@@ -3754,6 +3743,7 @@
       return;
     }
     if (t.dataset.gotoResult !== undefined) {
+      if (currentPage() !== 'bar') setPage('bar', true);
       document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
       return;
     }
@@ -3904,9 +3894,14 @@
     /* 点杯子里的那一行 → 展开/收起完整说明 */
     if (t.dataset.expand) {
       var eid = t.dataset.expand;
+      var expandFocused = document.activeElement === t;
       if (state.open[eid]) delete state.open[eid];
       else state.open[eid] = 1;
       renderCup();
+      if (expandFocused) {
+        var expander = document.querySelector('[data-expand="' + eid + '"]');
+        if (expander) expander.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -3933,7 +3928,9 @@
 
     if (t.dataset.act) {
       var gid = t.dataset.id, g = BY_ID[gid];
+      if (!g) return;
       var cur = state.cup.get(gid) || 0;
+      var wasFocused = document.activeElement === t;
       forgetRecipe();
       if (t.dataset.act === 'plus') state.cup.set(gid, cur + g.step);
       else if (t.dataset.act === 'minus') {
@@ -3941,13 +3938,17 @@
         if (next <= 0) state.cup.delete(gid); else state.cup.set(gid, next);
       } else if (t.dataset.act === 'del') state.cup.delete(gid);
       renderCup(); renderResult(); renderLib();
+      if (wasFocused && state.cup.has(gid)) {
+        var control = document.querySelector('[data-act="' + t.dataset.act + '"][data-id="' + gid + '"]');
+        if (control) control.focus({ preventScroll: true });
+      }
       return;
     }
 
     if (t.dataset.preset) {
       presetLoad(+t.dataset.preset);
       setPage('bar', true);
-      document.getElementById('resultAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('cupPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
 
