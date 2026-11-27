@@ -1421,12 +1421,31 @@
       '</div>';
   }
 
-  /* 材料库顶部的小杯子摘要：加完材料，不用滑回上面也知道杯子里有什么。
-     空杯时整条不显示——杯子那块已经写了“杯子是空的”，这里再来一条只会显得挤。 */
+  /* 单列材料库里用缩略杯图提示当前液量，空杯时隐藏。 */
   function renderMiniCup(a, empty) {
     document.getElementById('miniCup').hidden = empty;
     document.getElementById('miniCupState').innerHTML = empty ? ''
-      : '<b>' + Math.round(a.finalVol) + ' ml</b><span>' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%</span>';
+      : '<b>' + Math.round(a.finalVol) + ' ml</b> · ' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%';
+  }
+
+  function watchPantryEntrance() {
+    if (typeof IntersectionObserver !== 'function') return;
+    var page = document.getElementById('page-bar');
+    var pantry = document.getElementById('havePanel');
+    var observer;
+    function observe() {
+      if (observer) observer.disconnect();
+      // 高屏滚到底时，上一段可能还露在上方。第四部分进入视口上方时收起杯图。
+      observer = new IntersectionObserver(function (entries) {
+        var entry = entries[entries.length - 1];
+        var rect = entry.boundingClientRect;
+        page.classList.toggle('pantry-in-view', !!(rect.height && entry.rootBounds
+          && (entry.isIntersecting || rect.top < entry.rootBounds.bottom)));
+      }, { rootMargin: '0px 0px -' + Math.round(window.innerHeight * .7) + 'px 0px' });
+      observer.observe(pantry);
+    }
+    observe();
+    window.addEventListener('resize', observe);
   }
 
   /* 侧栏的当前杯子摘要：和主结果用同一份 analyze */
@@ -3579,10 +3598,13 @@
       return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
         '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
     }
-    document.getElementById('glassPreview').innerHTML = glassMarkup('gclip');
+    var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
+    var preview = document.getElementById('glassPreview');
+    // 矮杯只调整取景，把轮廓和颗粒放在画面中间。
+    preview.setAttribute('viewBox', !empty && shortGlass ? '0 54 100 100' : '0 0 100 150');
+    preview.innerHTML = glassMarkup('gclip');
     var miniature = document.getElementById('miniGlass');
-    // 矮杯在原坐标里靠底，缩略图少留一点上方空白。两张图的粒子与轮廓相同。
-    miniature.setAttribute('viewBox', art === GLASS_ART.rocks || art === GLASS_ART.shot ? '0 64 100 86' : '0 0 100 150');
+    miniature.setAttribute('viewBox', shortGlass ? '0 64 100 86' : '0 0 100 150');
     miniature.innerHTML = empty ? '' : glassMarkup('mini-gclip');
 
     /* 上限要按"这只杯子现在的冰量"算：不加冰能倒的比满冰多得多。
@@ -4716,6 +4738,7 @@
     saveSrcOpen();
   }, true);
   renderAll();
+  watchPantryEntrance();
 
   /* 带 ?r=配方码 或 #r=配方码 打开，就直接把这杯装好（分享卡上的二维码扫出来就是它）。
      本地双击打开时没有 location，这几句自然跳过。 */

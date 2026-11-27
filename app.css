@@ -414,33 +414,32 @@ main {
 .p-result { order: 2; }
 .p-lib { order: 3; }
 
-/* 小杯图只在材料库范围内停在顶栏下方，离开材料库后随页面滚走。 */
+/* 单列布局里，小杯图跟到材料库底部。双列布局使用右栏的完整杯图。 */
 .minicup {
-  position: sticky; top: 70px; z-index: 8;
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px;
-  margin: 0 0 12px; padding: 5px 7px;
-  background: var(--card); border: 1px solid var(--line); border-radius: 11px;
-  box-shadow: 0 5px 13px -9px var(--text);
+  position: sticky; top: 69px; z-index: 8;
+  width: fit-content; max-width: 100%; margin: 0 0 11px;
 }
-.minicup[hidden] { display: none; }
 .minicup-preview {
-  display: grid; place-items: center; width: 49px; height: 56px; padding: 1px;
-  border: 0; border-radius: 7px; background: #efe7d8;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%;
+  padding: 3px 12px 3px 4px; text-align: start;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); box-shadow: 0 3px 10px -7px var(--text);
 }
-.minicup-preview svg { display: block; width: 45px; height: 53px; }
-.minicup-state { display: grid; gap: 1px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.minicup-state b { color: var(--text); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.minicup .mc-back {
-  min-width: 42px; min-height: 40px; padding: 3px 5px; border: 0; border-radius: 7px;
-  background: transparent; color: var(--text); font-size: 12px; white-space: nowrap;
+.minicup-preview::after {
+  content: ''; width: 6px; height: 6px; flex: none; margin-inline-start: 4px;
+  border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
 }
-.minicup .mc-actions .mc-back:last-child { background: var(--bar-fill); color: var(--bar-accent-ink); }
-.minicup .mc-actions { gap: 3px; }
+.minicup-plate { flex: none; display: grid; place-items: center; width: 35px; height: 38px; border-radius: 6px; background: #efe7d8; }
+.minicup-plate svg { display: block; width: 33px; height: 36px; }
+.minicup-copy { display: grid; line-height: 1.35; }
+.minicup-label { font-size: 12px; font-weight: 650; }
+.minicup-state { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.minicup-state b { color: var(--text); font-weight: 650; }
+#page-bar.pantry-in-view :is(.cup-stage, .minicup) { visibility: hidden; }
 /* 从快捷入口跳过去时，别让 sticky 顶栏盖住标题。 */
 #cupPanel, #cupStage, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
 @media (max-width: 520px) {
-  .minicup { top: 55px; gap: 7px; }
-  .minicup .mc-back { min-width: 44px; min-height: 44px; }
+  .minicup { top: 55px; }
 }
 
 .panel {
@@ -947,9 +946,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
     overflow: hidden;
   }
   .p-cup, .p-lib, .p-pre, .p-result { order: 0; }
-  /* 这里原来有个 position: sticky 的"悬浮风味图"（外加一个内部滚动条）。
-     它被投诉过两次"跟着页面下来把文字遮住"，现在直接取消：
-     右栏就是普通的一栏，跟着页面正常滚动，任何情况下都盖不住东西。 */
   .big-score { font-size: 52px; }
 }
 
@@ -1017,8 +1013,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 :is(.p-cup, .p-result, .p-lib) > .panel-head { align-items: center; gap: 8px; margin-bottom: 14px; }
 .p-cup > .panel-head h3, .p-result > .panel-head h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.28; overflow-wrap: anywhere; }
 .p-lib > .panel-head h2 { font-size: 18px; }
-.cup-head-acts, .mc-actions { display: flex; align-items: center; gap: 7px; }
-.cup-head-acts { flex: none; }
+.cup-head-acts { display: flex; align-items: center; gap: 7px; flex: none; }
 .bar-primary {
   border: 1px solid transparent; border-radius: 9px; background: var(--bar-primary); color: var(--bar-primary-ink);
   padding: 8px 13px; min-height: 42px; font-size: 13px; font-weight: 650; text-align: center;
@@ -1061,8 +1056,9 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .cup-welcome-links button { padding: 5px 0; min-height: 34px; background: none; border: 0; color: var(--bar-accent-ink); font-size: 12px; text-align: left; }
 .cup-welcome-links button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cup-stage { order: 2; }
-.cup-stage-preview { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 23px); padding: 12px; border-radius: 11px; background: var(--bar-stage); }
-.cup-stage .plate { width: clamp(92px, 9vw, 122px); }
+.cup-stage-preview { display: flex; align-items: center; gap: clamp(13px, 1.8vw, 22px); padding: 10px 12px; border-radius: 11px; background: var(--bar-stage); }
+.cup-stage .plate { width: clamp(90px, 8.5vw, 120px); padding: 6px; box-shadow: none; }
+.cup-stage .glasssvg { height: clamp(106px, 10vw, 140px); }
 .cup-stage-caption { min-width: 0; }
 .cup-stage-caption h3 { margin: 0; font-size: 18px; }
 .cup-stage-caption p { margin: 3px 0 0; }
@@ -1113,7 +1109,11 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
+  #page-bar .col-b { align-self: stretch; grid-template-rows: auto 1fr; }
   .cup-stage, .p-result, .p-lib { order: 0; }
+  /* 风味在上方自然滚走，杯图单独停在右栏，右栏止于「手边有什么」之前。 */
+  .cup-stage { align-self: start; position: sticky; top: 76px; }
+  .minicup { display: none; }
 }
 @media (max-width: 480px) {
   #page-bar { gap: 12px; }
