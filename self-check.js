@@ -257,7 +257,7 @@ console.log('\n--- 空杯入口 / 加料反馈 / 小杯子摘要 ---');
 
   const mini = els.miniCupState.innerHTML;
   const okMini = !els.miniCup.hidden && mini.includes('7 样') && mini.includes('ml') && mini.includes('%')
-    && /id="miniGlass"/.test(dev) && /data-goto-stage/.test(dev);
+    && /class="minicup-preview" data-goto-result/.test(dev) && /id="miniGlass"/.test(dev);
   console.log('  ' + (okMini ? '✅' : '❌') + ' 小杯子摘要跟着更新：'
     + mini.replace(/<[^>]+>/g, ''));
   if (!okMini) bad('加料反馈', '小杯子摘要没更新：' + mini);
@@ -347,6 +347,11 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
       || els.resultHeading.textContent !== '威士忌酸' || !els.resultFlavors.textContent.includes('风味估算')
       || !els.cupSettingsSummary.textContent.includes('摇和') || els.saveBtn.hidden)
     bad('工作台', '首页试做没有装杯或切换成有结果状态');
+  const overview = dev.slice(dev.indexOf('class="result-overview"'), dev.indexOf('class="result-inspector"'));
+  if (!['resultScore', 'filledGlassSlot', 'radar'].every(id => overview.includes('id="' + id + '"'))
+      || overview.includes('<details') || els.resultScore.hidden || !els.bigScore.textContent
+      || !els.radar.innerHTML.includes('class="shape"'))
+    bad('工作台', '有分数的配比必须在折叠区外同时显示杯图、总分与雷达图');
   if (!/<svg id="glassPreview"[^>]*viewBox="0 0 100 150"/.test(dev))
     bad('工作台', '颗粒杯图缺少与画布坐标一致的 viewBox，窄屏会裁切');
   const sugarColor = els.cupList.innerHTML.match(/data-expand="syrup"[^>]*><span[^>]*--ingredient-color:(#[0-9a-f]{6})/);

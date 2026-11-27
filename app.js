@@ -1378,7 +1378,7 @@
   }
 
   function drawRadar(vals) {
-    var W = 340, H = 292, cx = W / 2, cy = 148, R = 96, n = 8;
+    var W = 316, H = 258, cx = W / 2, cy = 128, R = 89, n = 8;
     var out = '';
     for (var ring = 1; ring <= 4; ring++) {
       var rr = R * ring / 4, pts = [];
@@ -1392,9 +1392,9 @@
       var ang = -Math.PI / 2 + j * 2 * Math.PI / n;
       out += '<line class="spoke" x1="' + cx + '" y1="' + cy + '" x2="' +
         (cx + Math.cos(ang) * R).toFixed(1) + '" y2="' + (cy + Math.sin(ang) * R).toFixed(1) + '"/>';
-      var lx = cx + Math.cos(ang) * (R + 24), ly = cy + Math.sin(ang) * (R + 24);
+      var lx = cx + Math.cos(ang) * (R + 21), ly = cy + Math.sin(ang) * (R + 21);
       var cosv = Math.cos(ang), anchor = Math.abs(cosv) < 0.25 ? 'middle' : (cosv > 0 ? 'start' : 'end');
-      out += '<text class="axis" x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) +
+      out += '<text class="axis" x="' + lx.toFixed(1) + '" y="' + (ly + 6).toFixed(1) +
         '" text-anchor="' + anchor + '">' + DIMS[j].name + '</text>';
     }
     var pp = [], nodes = '';
@@ -1523,9 +1523,10 @@
     document.getElementById('resultContent').hidden = empty;
     document.getElementById('topResultBtn').hidden = empty;
     document.getElementById('resultScore').hidden = !scored;
+    document.getElementById('verdictTitle').hidden = empty;
     document.getElementById('cupHeading').textContent = empty ? '杯子里' : '杯中配料';
-    document.getElementById('glassSummary').textContent = empty ? ''
-      : Math.round(a.finalVol) + ' ml · 预估 ' + a.abv.toFixed(1) + '%';
+    document.getElementById('glassSummary').innerHTML = empty ? ''
+      : '<b>' + Math.round(a.finalVol) + ' ml</b><span>预估酒精度 ' + a.abv.toFixed(1) + '%</span>';
     document.getElementById('cupPanel').classList.toggle('is-empty', empty);
     ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
       document.getElementById(id).hidden = empty;
@@ -3765,10 +3766,6 @@
     if (t.dataset.gotoResult !== undefined) {
       if (currentPage() !== 'bar') setPage('bar', true);
       document.getElementById('resultAnchor').scrollIntoView({ block: 'start' });
-      return;
-    }
-    if (t.dataset.gotoStage !== undefined) {
-      document.getElementById('cupStage').scrollIntoView({ block: 'start' });
       return;
     }
     if (t.dataset.toastUndo !== undefined) {

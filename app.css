@@ -409,9 +409,9 @@ main {
 
 /* 手机上：两栏容器不参与布局，各面板直接排在 .cols 里，用 order 排成 ①②③④ */
 .cols { display: grid; gap: 12px; }
-.col-a, .col-b { display: contents; }
+.col-a { display: contents; }
+.col-b { order: 2; min-width: 0; }
 .p-cup { order: 1; }
-.p-result { order: 2; }
 .p-lib { order: 3; }
 
 /* 单列布局里，小杯图跟到材料库底部。双列布局使用右栏的完整杯图。 */
@@ -435,9 +435,9 @@ main {
 .minicup-label { font-size: 12px; font-weight: 650; }
 .minicup-state { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .minicup-state b { color: var(--text); font-weight: 650; }
-#page-bar.pantry-in-view :is(.cup-stage, .minicup) { visibility: hidden; }
+#page-bar.pantry-in-view :is(.p-result:has(#cupStage:not([hidden])), .minicup) { visibility: hidden; }
 /* 从快捷入口跳过去时，别让 sticky 顶栏盖住标题。 */
-#cupPanel, #cupStage, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 72px; }
+#cupPanel, #libPanel, #havePanel, #resultAnchor { scroll-margin-top: 76px; }
 @media (max-width: 520px) {
   .minicup { top: 55px; }
 }
@@ -804,16 +804,14 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .empty { color: var(--muted); font-size: 13px; margin: 4px 0 2px; }
 
 /* ---------------- 结果 ---------------- */
-.result-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .radar-wrap { display: flex; justify-content: center; }
-#radar { width: 100%; max-width: 340px; height: auto; display: block; }
+#radar { width: 100%; max-width: 236px; height: auto; display: block; }
 #radar .ring { fill: none; stroke: var(--line); stroke-width: 1; }
 #radar .spoke { stroke: var(--line); stroke-width: 1; }
-#radar .axis { fill: var(--muted); font-size: 12px; }
+#radar .axis { fill: var(--prose); font-size: 21px; }
 #radar .shape { fill: rgba(224, 163, 92, .26); stroke: var(--amber); stroke-width: 2; stroke-linejoin: round; }
 #radar .node { fill: var(--amber); }
 
-.verdict { text-align: center; }
 .big-score { font-size: 44px; font-weight: 700; color: var(--amber); line-height: 1; font-variant-numeric: tabular-nums; }
 .big-score span { font-size: 14px; color: var(--muted); font-weight: 400; }
 .v-title { margin: 6px 0 2px; font-size: 16px; font-weight: 600; }
@@ -946,7 +944,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
     overflow: hidden;
   }
   .p-cup, .p-lib, .p-pre, .p-result { order: 0; }
-  .big-score { font-size: 52px; }
 }
 
 @media (max-width: 979px) {
@@ -971,8 +968,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   /* 宽屏只放宽外壳；材料库仍跟在杯子下面，
      不要跨两列——否则矮的那一栏会露出一大块空白。 */
   .shell { max-width: 1680px; }
-  .big-score { font-size: 60px; }
-  #radar { max-width: 420px; }
 }
 
 @media (min-width: 1800px) {
@@ -992,6 +987,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   --bar-accent-ink: #4d2d06;
   --bar-fill: #f2e6d3;
   --bar-stage: #f4eee4;
+  --bar-glass-paper: #f5efe4;
   --bar-primary: #83530f;
   --bar-primary-ink: #fffaf2;
   gap: 18px;
@@ -1000,6 +996,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
   --bar-accent-ink: #f2c890;
   --bar-fill: #372a1c;
   --bar-stage: #2a211a;
+  --bar-glass-paper: #e9decc;
   --bar-primary: #e2aa65;
   --bar-primary-ink: #272018;
 }
@@ -1010,8 +1007,8 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .p-howto .panel-head h3 { margin: 0; font-size: 16px; }
 #page-bar .cols { gap: 16px; }
 #page-bar .p-cup, #page-bar .p-result, #page-bar .p-lib { padding: clamp(15px, 1.65vw, 23px); }
-:is(.p-cup, .p-result, .p-lib) > .panel-head { align-items: center; gap: 8px; margin-bottom: 14px; }
-.p-cup > .panel-head h3, .p-result > .panel-head h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.28; overflow-wrap: anywhere; }
+:is(.p-cup, .p-lib) > .panel-head { align-items: center; gap: 8px; margin-bottom: 14px; }
+.p-cup > .panel-head h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.28; overflow-wrap: anywhere; }
 .p-lib > .panel-head h2 { font-size: 18px; }
 .cup-head-acts { display: flex; align-items: center; gap: 7px; flex: none; }
 .bar-primary {
@@ -1055,19 +1052,6 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .cup-welcome-links { display: flex; flex-wrap: wrap; column-gap: 10px; margin-top: 3px; }
 .cup-welcome-links button { padding: 5px 0; min-height: 34px; background: none; border: 0; color: var(--bar-accent-ink); font-size: 12px; text-align: left; }
 .cup-welcome-links button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cup-stage { order: 2; }
-.cup-stage-preview { display: flex; align-items: center; gap: clamp(13px, 1.8vw, 22px); padding: 10px 12px; border-radius: 11px; background: var(--bar-stage); }
-.cup-stage .plate { width: clamp(90px, 8.5vw, 120px); padding: 6px; box-shadow: none; }
-.cup-stage .glasssvg { height: clamp(106px, 10vw, 140px); }
-.cup-stage-caption { min-width: 0; }
-.cup-stage-caption h3 { margin: 0; font-size: 18px; }
-.cup-stage-caption p { margin: 3px 0 0; }
-.cup-stage-caption #glassSummary { color: var(--bar-accent-ink); font-variant-numeric: tabular-nums; }
-.cup-stage .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.cup-stage .mixbar { margin: 10px 0 0; }
-.cup-stage-details { margin-bottom: -5px; }
-.p-result { order: 3; }
-.p-lib { order: 4; }
 .cup-settings { border-top: 1px solid var(--line); margin-top: 13px; }
 .cup-settings > summary, .result-more > summary { display: flex; align-items: center; gap: 9px; min-height: 43px; font-size: 13px; color: var(--text); }
 .cup-settings > summary b { flex: none; font-weight: 600; }
@@ -1079,41 +1063,59 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .cup-settings-body .taste-label { margin-top: 6px; }
 .cup-settings-body .cuphint { margin-bottom: 0; }
 
-.p-result { border-top: 2px solid var(--amber); }
-.p-result .panel-head { margin-bottom: 8px; }
+.p-result .panel-head { flex-wrap: nowrap; align-items: center; margin-bottom: 12px; }
+.result-title { min-width: 0; }
+.result-title h3 { margin: 0; font-size: clamp(19px, 2vw, 25px); line-height: 1.25; overflow-wrap: anywhere; }
+.result-title .v-title { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.p-result .big-score { flex: none; font-size: clamp(33px, 3.6vw, 49px); color: var(--bar-accent-ink); text-align: end; }
+.big-score .score-label { display: block; margin-bottom: 2px; font-size: 11px; }
 .result-empty { color: var(--muted); padding: 20px 10px 24px; display: flex; align-items: center; gap: 13px; }
 .result-empty p { margin: 0; font-size: 13px; }
 .result-empty-mark { flex: none; width: 43px; height: 43px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: var(--bar-fill); color: var(--bar-accent-ink); }
 .result-empty-mark i { width: 3px; border-radius: 4px; height: 10px; background: currentColor; opacity: .64; }
 .result-empty-mark i:nth-child(2) { height: 19px; }
 .result-empty-mark i:nth-child(3) { height: 14px; }
-.result-flavors { margin: 0 0 13px; color: var(--bar-accent-ink); font-size: 14px; font-weight: 580; }
+.result-visuals { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(8px, 1vw, 16px); }
+.result-visuals figure { display: grid; grid-template-rows: 1fr auto; align-items: center; margin: 0; min-width: 0; text-align: center; }
+#filledGlassSlot {
+  display: grid; place-items: center; align-self: stretch; min-height: 105px; padding: 5px;
+  border-radius: 11px; background: var(--bar-glass-paper);
+}
+.result-glass .plate { width: min(100%, 110px); padding: 0; background: none; box-shadow: none; }
+.result-glass .glasssvg { height: clamp(102px, 10.5vw, 140px); }
+#glassSummary, .result-flavors { min-height: 35px; margin-top: 6px; line-height: 1.35; font-size: 12px; color: var(--muted); }
+#glassSummary { display: grid; font-variant-numeric: tabular-nums; }
+#glassSummary b { font-size: 15px; color: var(--text); }
+.result-flavors { color: var(--bar-accent-ink); font-weight: 580; }
 .result-flavors:empty, #page-bar .advice:empty { display: none; }
+.result-inspector { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+.result-inspector:focus-visible { outline: 2px solid var(--amber-d); outline-offset: 3px; }
 .p-result .adv { background: var(--bar-stage); font-size: 14px; padding: 10px 12px; color: var(--text); }
 .p-result .adv.warn { background: var(--danger-bg); }
 .adv-label { display: block; margin-bottom: 2px; font-size: 12px; color: var(--bar-accent-ink); }
 .result-more { margin-top: 4px; }
 .result-more > summary { justify-content: space-between; }
 .result-breakdown { border-top: 1px solid var(--line); }
-.p-result .result-grid {
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: 4px 12px;
-  padding-block: 12px; margin-top: 10px; border-top: 1px solid var(--line);
-}
-.p-result .verdict { text-align: start; }
-.p-result .big-score { font-size: clamp(32px, 4.1vw, 58px); color: var(--bar-accent-ink); }
-.p-result .v-title { margin: 7px 0 4px; }
-.p-result .v-text { margin: 0; }
-.p-result #radar { max-width: 260px; }
-.p-result #radar .axis { font-size: 14px; }
+.p-result .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p-result .mixbar { margin: 10px 0 0; }
 .p-result .top-flavor, .p-result .famline { text-align: left; }
 @media (min-width: 960px) {
   #page-bar .cols { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); }
   #page-bar :is(.col-a, .col-b) { overflow: visible; }
-  #page-bar .col-b { align-self: stretch; grid-template-rows: auto 1fr; }
-  .cup-stage, .p-result, .p-lib { order: 0; }
-  /* 风味在上方自然滚走，杯图单独停在右栏，右栏止于「手边有什么」之前。 */
-  .cup-stage { align-self: start; position: sticky; top: 76px; }
+  #page-bar .col-b { display: block; align-self: stretch; }
   .minicup { display: none; }
+}
+@media (min-width: 960px) and (min-height: 530px) {
+  .p-result {
+    --result-detail-limit: 290px;
+    position: sticky; top: 76px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px);
+    display: flex; flex-direction: column;
+  }
+  /* 下方明细可以滚动，右栏底部给常显杯图和风味图留足停靠空间。 */
+  .p-result:has(#cupStage:not([hidden])) { margin-bottom: calc(-1 * var(--result-detail-limit)); }
+  .result-overview { flex: none; }
+  .result-inspector { min-height: 0; max-height: var(--result-detail-limit); overflow-y: auto; scrollbar-width: thin; }
+  .p-have { position: relative; z-index: 1; }
 }
 @media (max-width: 480px) {
   #page-bar { gap: 12px; }
@@ -1127,5 +1129,4 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 @media (max-width: 350px) {
   .p-cup.is-empty .plate { width: 58px; }
   .cup-menu > summary, .cup-head-acts .bar-primary { padding-inline: 7px; }
-  .p-result .result-grid { grid-template-columns: minmax(0, 1fr); }
 }
