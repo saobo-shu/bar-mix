@@ -1428,6 +1428,30 @@
       : '<b>' + Math.round(a.finalVol) + ' ml</b> · ' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%';
   }
 
+  function watchResultFit() {
+    if (typeof ResizeObserver !== 'function') return;
+    var panel = document.getElementById('resultPanel');
+    var anchor = document.getElementById('resultAnchor');
+    function updateFit() {
+      var height = panel.getBoundingClientRect().height;
+      var top = parseFloat(window.getComputedStyle(panel).top);
+      var fits = height > 0 && height + top + 16 <= document.documentElement.clientHeight;
+      panel.classList.toggle('is-dockable', fits);
+      return fits;
+    }
+    new ResizeObserver(updateFit).observe(panel);
+    window.addEventListener('resize', updateFit);
+    panel.addEventListener('click', function (e) {
+      var summary = e.target.closest('summary');
+      if (!summary || summary.parentNode.open || !panel.classList.contains('is-dockable')
+          || panel.getBoundingClientRect().top <= anchor.getBoundingClientRect().top) return;
+      window.requestAnimationFrame(function () {
+        // 从浮动位置点开长明细时，回到卡片在页面上的位置接着读。
+        if (summary.parentNode.open && !updateFit()) anchor.scrollIntoView({ block: 'start' });
+      });
+    });
+  }
+
   function watchPantryEntrance() {
     if (typeof IntersectionObserver !== 'function') return;
     var page = document.getElementById('page-bar');
@@ -4735,6 +4759,7 @@
     saveSrcOpen();
   }, true);
   renderAll();
+  watchResultFit();
   watchPantryEntrance();
 
   /* 带 ?r=配方码 或 #r=配方码 打开，就直接把这杯装好（分享卡上的二维码扫出来就是它）。
