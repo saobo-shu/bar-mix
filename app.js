@@ -4090,7 +4090,7 @@
 
      四页在同一个 HTML 里，靠 .page.on 切显示——不跳转、不重新加载，
      所以切页是瞬间的。选过哪一页记在本地，下次打开还在那儿。
-     手机上侧栏是抽屉（点 ☰ 滑出，点黑幕关掉）。
+     手机用底部导航切页，侧栏抽屉也能访问快捷入口。
      --------------------------------------------------------- */
   var PAGE_KEY = 'barmix.page';
   var PAGES = ['tonight', 'bar', 'menu', 'tips'];
@@ -4117,9 +4117,11 @@
       var el = document.getElementById('page-' + id);
       if (el) el.classList.toggle('on', id === p);
     });
-    var items = document.querySelectorAll('.navitem');
+    var items = document.querySelectorAll('.navitem, .tabbar-item');
     for (var i = 0; i < items.length; i++) {
-      items[i].classList.toggle('on', items[i].dataset.page === p);
+      var active = items[i].dataset.page === p;
+      items[i].classList.toggle('on', active);
+      items[i].setAttribute('aria-current', active ? 'page' : 'false');
     }
     var sub = document.getElementById('topSub');
     if (sub && PAGE_SUB[p]) sub.textContent = PAGE_SUB[p];
@@ -4127,8 +4129,18 @@
     if (save) { try { localStorage.setItem(PAGE_KEY, p); } catch (e) {} }
     if (window.scrollTo) window.scrollTo(0, 0);
   }
-  function openNav() { document.body.classList.add('navopen'); }
-  function closeNav() { document.body.classList.remove('navopen'); }
+  function mobileNav() {
+    return window.matchMedia && window.matchMedia('(max-width: 979px)').matches;
+  }
+  function syncNavButton() {
+    var shell = document.querySelector('.shell');
+    var expanded = mobileNav() ? document.body.classList.contains('navopen') : !!shell && !shell.classList.contains('folded');
+    document.getElementById('navBtn').setAttribute('aria-expanded', String(expanded));
+  }
+  function closeNav() {
+    document.body.classList.remove('navopen');
+    syncNavButton();
+  }
 
   /* =========================================================
      今晚喝什么：给"随手想喝一杯"的人
@@ -4392,15 +4404,21 @@
     var btn = document.getElementById('navBtn');
     if (btn) btn.addEventListener('click', function () {
       /* 手机上抽屉开合；桌面上把收起的侧栏放出来 */
-      if (window.matchMedia && matchMedia('(max-width: 979px)').matches) {
-        document.body.classList.contains('navopen') ? closeNav() : openNav();
+      if (mobileNav()) {
+        document.body.classList.toggle('navopen');
       } else {
         var shell = document.querySelector('.shell');
         if (shell) shell.classList.toggle('folded');
       }
+      syncNavButton();
     });
     var back = document.getElementById('navBack');
     if (back) back.addEventListener('click', closeNav);
+    if (window.matchMedia) {
+      var narrow = window.matchMedia('(max-width: 979px)');
+      if (narrow.addEventListener) narrow.addEventListener('change', closeNav);
+      else if (narrow.addListener) narrow.addListener(closeNav);
+    }
     /* 打开时恢复上次那一页（存不了就默认"调酒台"） */
     var saved = 'bar';
     try { saved = localStorage.getItem(PAGE_KEY) || 'bar'; } catch (e) {}
@@ -4432,7 +4450,7 @@
       btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
     }
     var meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
-    if (meta) meta.setAttribute('content', t === 'light' ? '#f7f4ef' : '#12100f');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f3f2f0' : '#121315');
     if (save) {
       try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* 无痕模式存不了，不影响用 */ }
     }
@@ -4567,6 +4585,11 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (document.body.classList.contains('navopen')) {
+        closeNav();
+        document.getElementById('navBtn').focus();
+        return;
+      }
       closeShareCard(); closeCodeBox(); closeSaveDialog();
       var menu = document.getElementById('cupMenu');
       if (menu.open) {

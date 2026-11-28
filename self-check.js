@@ -2769,20 +2769,24 @@ console.log('\n--- 分享卡 ---');
   if (!okQr) bad('分享卡', '二维码不对：' + JSON.stringify(qm && { n: qm.count, r: qm.ratio }));
 })();
 
-/* ---- 四个页面 + 侧边导航 ---- */
+/* ---- 四个页面 + 响应式导航 ---- */
 console.log('\n--- 页面与导航 ---');
 (function () {
   const html = fs.readFileSync(path.join(dir, 'dev.html'), 'utf8');
   const pages = ['tonight', 'bar', 'menu', 'tips'];
   const pageHtml = pages.filter(p => new RegExp('id="page-' + p + '"').test(html));
-  const navHtml = (html.match(/data-page="(\w+)"/g) || []).map(s => s.replace(/.*"(\w+)"/, '$1'));
+  const navButtons = html.match(/<button[^>]*class="navitem[^"]*"[^>]*data-page="\w+"[^>]*>/g) || [];
+  const pageOf = button => button.match(/data-page="(\w+)"/)[1];
+  const navHtml = navButtons.map(pageOf);
+  const tabs = Array.from(html.matchAll(/<button[^>]*class="tabbar-item[^"]*"[^>]*data-page="(\w+)"/g), m => m[1]);
   console.log('  ' + (pageHtml.length === 4 ? '✅' : '❌') + ' 页面：' + pageHtml.join(' / '));
   console.log('  ' + (navHtml.length === 4 ? '✅' : '❌') + ' 侧栏导航项：' + navHtml.join(' / '));
   if (pageHtml.length !== 4) bad('页面', '缺页面：' + pages.filter(p => pageHtml.indexOf(p) < 0).join('、'));
-  if (navHtml.length !== 4) bad('页面', '侧栏导航项不对：' + navHtml.join('、'));
+  if (navHtml.length !== pages.length || !pages.every(p => navHtml.includes(p)))
+    bad('页面', '侧栏导航项不对：' + navHtml.join('、'));
+  if (tabs.join('/') !== navHtml.join('/')) bad('页面', '底栏入口和侧栏页面不一致：' + tabs.join('、'));
 
   /* 侧栏按重要性分三档（用户反馈：四项一样大，分不出主次；Tips 要压扁、沉到最下面） */
-  const navButtons = html.match(/<button[^>]*class="navitem[^"]*"[^>]*data-page="\w+"[^>]*>/g) || [];
   const bigOne = navButtons.filter(b => /is-big/.test(b));
   const miniOne = navButtons.filter(b => /is-mini/.test(b) && /data-page="tips"/.test(b));
   const miniIsLast = navButtons.length > 0 && navButtons[navButtons.length - 1] === miniOne[0];

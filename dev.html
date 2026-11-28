@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>调酒台 · 风味配比实验室</title>
-<meta name="theme-color" content="#12100f">
+<meta name="theme-color" content="#121315">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -76,9 +76,13 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
 </script>
 
 <header class="topbar">
-  <button type="button" class="ghost navbtn" id="navBtn" aria-label="展开导航" aria-expanded="false">☰</button>
+  <button type="button" class="ghost navbtn" id="navBtn" aria-label="切换快捷导航" aria-controls="sidenav" aria-expanded="false">
+    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9 5v14M6.5 9h.2m-.2 3h.2m-.2 3h.2"/></svg>
+  </button>
   <div class="brand">
-    <span class="dot"></span>
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="ui-icon"><path d="M5 9h13l-1.7 10H6.7L5 9Zm1 3.5h11M13 9l2.5-5H19"/></svg>
+    </span>
     <div>
       <h1>调酒台</h1>
       <p id="topSub">挑材料 → 实时风味图 → 评分与调整建议</p>
@@ -91,7 +95,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
 <div class="shell">
   <!-- 侧边导航：桌面可收起，手机上是个抽屉 -->
   <nav class="sidenav" id="sidenav" aria-label="页面导航">
-      <button type="button" class="navitem is-big on" data-page="bar"><b>调酒台</b><i>配比 · 风味 · 评分</i></button>
+      <button type="button" class="navitem is-big on" data-page="bar" aria-current="page"><b>调酒台</b><i>配比 · 风味 · 评分</i></button>
       <button type="button" class="navitem" data-page="tonight"><b>今晚喝什么</b><i>挑一个心情，来三杯</i></button>
       <button type="button" class="navitem" data-page="menu"><b>酒单</b><i>191 经典 · 5 无酒精</i></button>
 
@@ -581,6 +585,25 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
 
 <!-- 加料反馈：底部一条，能撤销 -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<nav class="tabbar" aria-label="主导航">
+  <button type="button" class="tabbar-item on" data-page="bar" aria-current="page">
+    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><path d="M5 9h13l-1.7 10H6.7L5 9Zm1 3.5h11M13 9l2.5-5H19"/></svg>
+    <span>调酒台</span>
+  </button>
+  <button type="button" class="tabbar-item" data-page="tonight">
+    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><path d="M19.7 15A8 8 0 0 1 9 4.4 8 8 0 1 0 19.7 15ZM17.2 4.2v5m-2.5-2.5h5"/></svg>
+    <span>今晚喝什么</span>
+  </button>
+  <button type="button" class="tabbar-item" data-page="menu">
+    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><rect x="5.5" y="4" width="13" height="16" rx="2.8"/><path d="M9 8.5h6m-6 3.5h6m-6 3.5h4"/></svg>
+    <span>酒单</span>
+  </button>
+  <button type="button" class="tabbar-item" data-page="tips">
+    <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11.4v4.3m0-8v.1"/></svg>
+    <span>指南</span>
+  </button>
+</nav>
 
 <!-- 保存这杯：页内小弹窗，替代浏览器 prompt -->
 <div class="sharewrap" id="saveWrap" hidden>

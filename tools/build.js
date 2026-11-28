@@ -269,8 +269,8 @@ fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
   description: '挑材料倒进杯子，实时看风味图、评分和调节建议。不用登录、不用联网。',
   start_url: '.',
   display: 'standalone',
-  background_color: '#12100f',
-  theme_color: '#12100f',
+  background_color: '#121315',
+  theme_color: '#121315',
   lang: 'zh-CN',
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
