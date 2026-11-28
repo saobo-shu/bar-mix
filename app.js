@@ -3479,7 +3479,7 @@
     state.cup.forEach(function (amt, id) {
       var ingredient = BY_ID[id];
       if (ingredient && id !== 'ice' && amt > 0)
-        items.push({ id: id, cat: ingredient.cat, ml: amt * ingredient.mlu });
+        items.push({ id: id, cat: ingredient.cat, unit: ingredient.unit, ml: amt * ingredient.mlu });
     });
     var contents = {
       id: g.id, method: state.method, items: items,

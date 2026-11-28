@@ -378,11 +378,12 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   });
   const syrupMarks = [...fullSvg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="(#[a-f0-9]+)"/g)]
     .filter(m => sugarColor && m[3] === sugarColor[1]);
+  const roundMarks = [...(fullMaterials || '').matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)];
   if (!fullMaterials || !/<g class="g-ice-outline">[\s\S]+?<\/g><g class="g-materials">/.test(fullSvg)
       || new Set(iceRow.map(cube => cube[1])).size < 2
       || iceRow.some(a => !iceRow.some(b => b[1] === a[1] && Math.abs(a[0] + b[2] - 100) < .1))
       || /<mask\b|\bmask=/.test(fullSvg)
-      || !syrupMarks.some(m => iceRow.some(([left, top, right, bottom]) =>
+      || !roundMarks.some(m => iceRow.some(([left, top, right, bottom]) =>
         Number(m[1]) > left && Number(m[1]) < right && Number(m[2]) > top && Number(m[2]) < bottom))
       || syrupMarks.some(m => !syrupMarks.some(n => n[2] === m[2] && Math.abs(Number(n[1]) + Number(m[1]) - 100) < .01)))
     bad('杯图', '冰块要成排排列，材料必须完整画在冰块前方');
@@ -1264,6 +1265,25 @@ console.log('\n--- 分类标签 ---');
     if (/class="g-(liquid|cube|bubbles|garnish)"/.test(svg())) bad('杯图',glass.name+' 空杯仍有内容');
   }
   if (walls.size !== global.__G.length+1) bad('杯图','有杯型意外共用了同一个轮廓');
+})();
+
+/* 一滴也要看得到。纹样提示与真实体积独立。 */
+(function traceIngredients() {
+  B.state.glass = 'highball';
+  B.state.method = 'build';
+  B.state.iceLevel = 'none';
+  const base = [['gin', 40], ['soda', 120]];
+  B.load(base);
+  const volume = B.analyze().finalVol;
+  B.load([...base, ['angostura', 1], ['salt_water', 3], ['lemon', 0.5]]);
+  const ids = svg => [...svg.matchAll(/data-trace="([^"]+)"/g)].map(m => m[1]).sort().join(',');
+  if (ids(els.glassPreview.innerHTML) !== 'angostura,lemon,salt_water'
+      || ids(els.miniGlass.innerHTML) !== 'angostura,lemon,salt_water'
+      || Math.abs(B.analyze().finalVol-volume-0.95) > 1e-6)
+    bad('杯图', '微量材料应在大图和缩略图中单独标出，液量仍用实际毫升数');
+  B.load(base);
+  if (ids(els.glassPreview.innerHTML) || ids(els.miniGlass.innerHTML))
+    bad('杯图', '移除微量材料后杯图应撤掉对应符号');
 })();
 
 /* ---- 杯子预览图：颗粒数、颜色、注水比例 ---- */

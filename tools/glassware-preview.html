@@ -51,7 +51,7 @@
       const preset = PRESETS.find(p=>p.name===recipe);
       const items = (preset ? preset.items : referenceItems[recipe]).map(([id,amount])=>{
         const g = INGREDIENTS.find(it=>it.id===id);
-        return {id,cat:g.cat,ml:amount*g.mlu,fizz:g.f.fizz};
+        return {id,cat:g.cat,unit:g.unit,ml:amount*g.mlu,fizz:g.f.fizz};
       });
       const data = {id,method:PRESET_METHOD[recipe] || 'build', items:mode==='empty' ? [] : items,
         ice:glass.ice==='inglass' ? 'full' : 'none', fill:mode==='low' ? .3 : .7,

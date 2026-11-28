@@ -161,6 +161,30 @@ var Glassware = (function () {
     }
     return marks;
   }
+
+  function ingredientMarks(shape,items,top,compact) {
+    const depth=shape.bottom-top;
+    const total=items.reduce((sum,it)=>sum+it.ml,0);
+    const minBand=compact ? 5 : 3;
+    const traces=[], bands=[];
+    for (const it of items) {
+      (it.unit==='滴' || depth*it.ml/total<minBand ? traces : bands).push(it);
+    }
+    if (!traces.length) return materialRows(shape,bands,top,compact);
+
+    // 微量材料用同色符号标出存在感，液面和底色仍沿用实际体积。
+    const shown=compact ? traces.sort((a,b)=>Number(b.unit==='滴')-Number(a.unit==='滴')).slice(0,3) : traces;
+    const rowHeight=compact ? 9 : 6;
+    const y=Math.min(top+rowHeight/2,shape.bottom-rowHeight/2);
+    const width=Math.min(halfWidth(shape.profile,y)-2,shown.length*(compact ? 5.5 : 4));
+    const gap=2*width/shown.length;
+    const radius=Math.min(compact ? 3.6 : 2.4,gap*.35);
+    const symbols=shown.map((it,i)=>'<g data-trace="'+it.id+'">'
+      +mark(it.cat,50-width+(i+.5)*gap,y,radius)+'</g>').join('');
+    return materialRows(shape,bands,Math.min(top+rowHeight,shape.bottom),compact)
+      +'<g class="g-traces">'+symbols+'</g>';
+  }
+
   function iceBlocks(shape,level) {
     if (!shape.ice || level==='none') return [];
     // 半杯冰保留下半组，切角各异的冰块仍按水平行排齐。
@@ -270,7 +294,7 @@ var Glassware = (function () {
     const blocks=items.length ? iceBlocks(shape,ice) : [];
     const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(edge=>
       '<path class="g-cube" d="'+edge+'"/>').join('')+'</g>' : '';
-    const marks=layered ? '' : materialRows(shape,liquids,top,compact);
+    const marks=layered ? '' : ingredientMarks(shape,liquids,top,compact);
     // 杯壁只裁剪超出杯身的内容。配料层完整叠在半透明冰块上方。
     return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath></defs>'
       +'<path class="g-body" d="'+shape.wall+'"/><g clip-path="url(#'+clipId+')">'+liquid
