@@ -622,7 +622,8 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .glasssvg { width: 100%; height: auto; display: block; }
 .g-body { fill: none; }
 .g-line { fill: none; stroke: #dfcdb3; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
-.g-ice-outline { fill: none; stroke: #cdbfae; stroke-opacity: .62; stroke-width: .82; }
+.g-base { stroke-opacity: .52; }
+.g-ice-outline { fill: rgba(220, 211, 197, .17); stroke: #e4d6c0; stroke-opacity: .82; stroke-width: 1.1; }
 #miniGlass .g-line { stroke-width: 2.1; }
 .glassnote { margin: 0; line-height: 1.65; }
 

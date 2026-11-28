@@ -364,23 +364,29 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   const cubes = () => (els.glassPreview.innerHTML.match(/class="g-cube"/g) || []).length;
   const fullCubes = cubes();
   const fullSvg = els.glassPreview.innerHTML;
+  const materials = svg => svg.match(/<g class="g-materials">([\s\S]*?)<\/g>/)?.[1];
+  const fullMaterials = materials(fullSvg);
   const iceRow = [...fullSvg.matchAll(/class="g-cube" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g)]
     .map(m => m.slice(1).map(Number));
   const syrupMarks = [...fullSvg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="(#[a-f0-9]+)"/g)]
     .filter(m => sugarColor && m[3] === sugarColor[1]);
-  if (iceRow.length !== 2 || iceRow[0][1] !== iceRow[1][1] ||
-      Math.abs(iceRow[0][0] + iceRow[1][0] + iceRow[1][2] - 100) > .1 ||
-      !syrupMarks.length || syrupMarks.some(m => Number(m[2]) >= iceRow[0][1]
-        || !syrupMarks.some(n => n[2] === m[2] && Math.abs(Number(n[1]) + Number(m[1]) - 100) < .01)))
-    bad('杯图', '冰块应在底部左右排齐，材料纹样应在冰块上方沿中轴对称');
+  if (!fullMaterials || !/<g class="g-ice-outline">[\s\S]+?<\/g><g class="g-materials">/.test(fullSvg)
+      || new Set(iceRow.map(cube => cube[1])).size < 2
+      || iceRow.some(a => !iceRow.some(b => b[1] === a[1] && Math.abs(a[0] + b[0] + b[2] - 100) < .1))
+      || !syrupMarks.some(m => iceRow.some(([x, y, size]) =>
+        Number(m[1]) > x && Number(m[1]) < x + size && Number(m[2]) > y && Number(m[2]) < y + size))
+      || syrupMarks.some(m => !syrupMarks.some(n => n[2] === m[2] && Math.abs(Number(n[1]) + Number(m[1]) - 100) < .01)))
+    bad('杯图', '冰块应成排画在连续且对称的材料纹样后面');
   const fullIce = B.analyze().iceMass;
   fire({ ice: 'half' });
   const halfCubes = cubes();
   const halfIce = B.analyze().iceMass;
   const halfShown = els.glassSummary.innerHTML.includes('半杯冰 · 约 ' + halfIce + ' g');
+  const halfMaterials = materials(els.glassPreview.innerHTML);
   fire({ ice: 'none' });
   if (!(fullCubes > halfCubes && halfCubes > 0 && cubes() === 0 && fullIce > halfIce && halfShown
-      && els.glassSummary.innerHTML.includes('不加冰') && sugarDots(els.glassPreview.innerHTML) > 0))
+      && els.glassSummary.innerHTML.includes('不加冰') && fullMaterials === halfMaterials
+      && fullMaterials === materials(els.glassPreview.innerHTML)))
     bad('杯图', '冰块和冰量文字应随冰量切换，材料的色点应保留');
   fire({ glass: 'flute' });
   const champagneSvg = els.glassPreview.innerHTML;
