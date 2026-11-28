@@ -1428,7 +1428,7 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
         <div class="body">
           <ul>
             <li><b>杯子里的那张图怎么看？</b>纹样按材料分层，先倒的在下面，层高表示材料的比例，颜色对应配料表里的色点。
-              杯中的留白示意冰块，具体冰量看杯图下方的预估重量。
+              杯底一排空心方块示意冰量，预估重量标在杯图下方。
               <div class="legend" id="glassLegend"></div></li>
         <li><b>分数和风味图都只是参考</b>：它们是按配比推算出来的，用来比较和调整方向，不是客观事实。
         真正有用的是下面三块：风味图（这杯是什么味道）、「冰化开会怎么样」（会变多淡）、「怎么再调一步」（下一步加什么）。</li>
@@ -6807,21 +6807,21 @@ var qrcode = function() {
       rim: 'M17,20 L83,20',
       inner: [[22, 27], [33, 132], [67, 132], [78, 27]],
       top: 27, bottom: 132,
-      ice: { full: [[55, 45, 1.08, -11], [55, 75, 1.02, 14], [54, 109, .92, -9]], half: [[53, 110, .98, -13], [57, 90, .74, 16]] }
+      ice: { size: 13, count: 2 }
     },
     highball: {
       outer: 'M22,16 L26,132 Q26,140 34,140 H66 Q74,140 74,132 L78,16',
       rim: 'M22,16 L78,16',
       inner: [[27, 23], [31, 135], [69, 135], [73, 23]],
       top: 23, bottom: 135,
-      ice: { full: [[53, 42, 1, 12], [53, 76, .94, -12], [52, 111, .92, 10]], half: [[53, 114, .95, -9], [53, 94, .72, 16]] }
+      ice: { size: 14, count: 2 }
     },
     rocks: {
       outer: 'M14,70 L19,130 Q20,141 30,141 H70 Q80,141 81,130 L86,70',
       rim: 'M14,70 L86,70',
       inner: [[20, 77], [25, 135], [75, 135], [80, 77]],
       top: 77, bottom: 135,
-      ice: { full: [[42, 95, 1.12, -13], [58, 116, 1.2, 11]], half: [[55, 116, 1.19, -10]] }
+      ice: { size: 17, count: 2 }
     },
     coupe: {
       outer: 'M16,34 Q16,72 50,72 Q84,72 84,34',
@@ -6849,7 +6849,7 @@ var qrcode = function() {
               [46, 84], [46, 92], [54, 92], [54, 84], [55, 76], [59, 68], [66, 61],
               [72, 53], [76, 44], [77, 34], [75, 24]],
       top: 24, bottom: 92,
-      ice: { full: [[54, 38, .99, -14], [56, 60, .86, 13], [51, 77, .67, -14]], half: [[51, 76, .78, 12]] }
+      ice: { size: 7, count: 1 }
     },
     shot: {
       outer: 'M32,84 L37,140 L63,140 L68,84',
@@ -10329,6 +10329,21 @@ var qrcode = function() {
     var art = GLASS_ART[g.id] || GLASS_ART.icecup;
     var a = analyze();
     var lv = iceNow(g);
+    var ice = '';
+    var fillBottom = art.bottom - 2;
+    if (!empty && a.hasIce && art.ice) {
+      var full = lv.id === 'full';
+      var count = full ? art.ice.count : 1;
+      // 飓风杯的底部只容得下一列，用冰块大小区分两种冰量。
+      var size = !full && art.ice.count === 1 ? art.ice.size * .7 : art.ice.size;
+      var iceTop = art.bottom - 3 - size;
+      var firstX = (100 - count * size - (count - 1) * 3) / 2;
+      for (var i = 0; i < count; i++) {
+        ice += '<rect class="g-cube" x="' + (firstX + i * (size + 3)).toFixed(1)
+          + '" y="' + iceTop.toFixed(1) + '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) + '" rx="1.8"/>';
+      }
+      fillBottom = iceTop - 4;
+    }
 
     /* 这杯是什么组成的：每样材料占的高度比例（从下往上，先倒的在下面） */
     var items = [];
@@ -10356,32 +10371,25 @@ var qrcode = function() {
     var step = clamp(Math.sqrt(area / 210), 2.6, 4.4);
     var markSize = step * .26;
 
-    /* 点阵：行归行、列归列，从下到上按比例一层一层填满整只杯子。
-
-       这是用户定的画法（参考《萨沙的调酒哲学》）：不要随机撒点那种"沙子感"，
-       要规整的点阵；每样材料占一层，层高就是它在酒里的比例。
-       代价是这张图不再显示"倒了多满"——只看组成比例，液面的数字在下面那行文字里。 */
+    /* 纹样从杯身中轴向两边成对铺开，冰占独立底层。层高表示配比，液量另标。 */
     var fillTop = art.top + 2;
-    var span = (art.bottom - 1) - fillTop;
+    var span = fillBottom - fillTop;
+    var rowStep = ice ? step * .8 : step;
+    var rowCount = Math.max(1, Math.floor(span / rowStep));
     var marks = '';
-    for (var y = art.bottom - 1; y >= fillTop; y -= step) {
-      for (var x = 6; x <= 94; x += step) {
-        if (!insidePoly(art.inner, x, y)) continue;
-        var t = span > 0 ? ((art.bottom - 1) - y) / span : 0;
-        var band = bands.length ? bands[bands.length - 1] : null;
-        for (var bi = 0; bi < bands.length; bi++) {
-          if (t <= bands[bi].hi + 1e-9) { band = bands[bi]; break; }
-        }
-        if (!band) continue;
-        marks += drawCupMark(band.g.cat, x, y, markSize);
+    for (var row = 0; bands.length && row < rowCount; row++) {
+      var t = (row + .5) / rowCount;
+      var y = fillBottom - t * span;
+      var band = bands.find(function (b) { return t <= b.hi + 1e-9; }) || bands[bands.length - 1];
+      for (var column = 0; ; column++) {
+        var offset = Math.round(column * step * 10) / 10;
+        var edge = offset + markSize + .35;
+        if (!insidePoly(art.inner, 50 - edge, y - markSize) || !insidePoly(art.inner, 50 + edge, y - markSize)
+            || !insidePoly(art.inner, 50 - edge, y + markSize) || !insidePoly(art.inner, 50 + edge, y + markSize)) break;
+        marks += drawCupMark(band.g.cat, 50 - offset, y, markSize);
+        if (column) marks += drawCupMark(band.g.cat, 50 + offset, y, markSize);
       }
     }
-
-    /* 冰的位置用留白表示，图案比例仍按全部材料计算。 */
-    var ice = !empty && a.hasIce && art.ice ? art.ice[lv.id].map(function (cube) {
-      return '<rect class="g-cube" x="-10.5" y="-10.5" width="21" height="21" rx="3" transform="translate('
-        + cube[0] + ' ' + cube[1] + ') rotate(' + cube[3] + ') scale(' + cube[2] + ')"/>';
-    }).join('') : '';
 
     var outline = '<path class="g-line" d="' + art.outer + '"/>' +
       (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
@@ -10391,13 +10399,8 @@ var qrcode = function() {
     var clipPath = polyPath(art.inner);
     var body = '<path class="g-body" d="' + art.outer + '"/>';
     function glassMarkup(clipId) {
-      var iceId = clipId + '-ice';
-      var iceMask = ice ? '<g id="' + iceId + '">' + ice + '</g><mask id="' + iceId + '-mask" maskUnits="userSpaceOnUse"'
-        + ' x="0" y="0" width="100" height="150"><rect width="100" height="150" fill="white"/>'
-        + '<use href="#' + iceId + '" fill="black"/></mask>' : '';
-      var layers = ice ? '<g mask="url(#' + iceId + '-mask)">' + marks + '</g><use href="#' + iceId
-        + '" class="g-ice-outline"/>' : marks;
-      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath>' + iceMask + '</defs>' +
+      var layers = '<g class="g-materials">' + marks + '</g>' + (ice ? '<g class="g-ice-outline">' + ice + '</g>' : '');
+      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
         body + '<g clip-path="url(#' + clipId + ')">' + layers + '</g>' + outline;
     }
     var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
