@@ -8180,9 +8180,9 @@ var qrcode = function() {
     svg.innerHTML = '<title>风味雷达图</title>' + out;
   }
 
-  function drawCupMark(cat, x, y, size) {
+  function drawCupMark(cat, x, y, size, variant) {
     var color = CAT_STYLE[cat] || CAT_STYLE.mixer;
-    var mark = CUP_MARK[cat];
+    var mark = variant || CUP_MARK[cat];
     var left = (x - size).toFixed(1), right = (x + size).toFixed(1);
     var top = (y - size).toFixed(1), bottom = (y + size).toFixed(1);
     var cx = x.toFixed(1), cy = y.toFixed(1);
@@ -10326,6 +10326,40 @@ var qrcode = function() {
       && insidePoly(inner, left, bottom) && insidePoly(inner, right, bottom);
   }
 
+  function drawCupRow(art, cat, y, size, step, stagger, variant) {
+    var marks = '';
+    for (var column = 0; ; column++) {
+      var offset = Math.round((column + stagger) * step * 10) / 10;
+      var edge = offset + size + .35;
+      if (!fitsGlassBox(art.inner, 50 - edge, y - size, 50 + edge, y + size)) break;
+      marks += drawCupMark(cat, 50 - offset, y, size, variant);
+      if (offset) marks += drawCupMark(cat, 50 + offset, y, size, variant);
+    }
+    return marks;
+  }
+
+  function drawRocksBands(art, bands, bottom, span, step) {
+    return bands.map(function (band) {
+      var thickness = (band.hi - band.lo) * span;
+      // 符号在各自的配料层内均匀排开。过薄的一层让出一条空隙，避免挤进相邻纹样。
+      if (thickness < 1.3) return '';
+      var cat = band.g.cat;
+      var square = CUP_MARK[cat] === 'square';
+      var variant = cat === 'fresh' ? 'ring' : CUP_MARK[cat];
+      var gap = Math.min(1.45, thickness * .28);
+      var rows = Math.max(1, Math.round((thickness - gap) / (step * (square ? .82 : .92))));
+      var spacing = (thickness - gap) / rows;
+      var size = Math.min(spacing * .32, step * (square ? .23 : .27));
+      var marks = '';
+      for (var row = 0; row < rows; row++) {
+        var lift = band.lo * span + gap / 2 + (row + .5) * spacing;
+        var columns = step * (.91 + .41 * lift / span);
+        marks += drawCupRow(art, cat, bottom - lift, size, columns, square && row % 2 ? .5 : 0, variant);
+      }
+      return marks;
+    }).join('');
+  }
+
   function drawGlassIce(art, level) {
     var size = art.ice.size, gap = 5;
     var rows = [];
@@ -10376,8 +10410,9 @@ var qrcode = function() {
     var totalW = items.reduce(function (s, it) { return s + it.w; }, 0);
     var acc = 0;
     var bands = items.map(function (it) {
+      var lo = acc / totalW;
       acc += it.w;
-      return { g: it.g, hi: acc / totalW };
+      return { g: it.g, lo: lo, hi: acc / totalW };
     });
 
     /* 点阵间距按杯子大小自动算：小杯子（马天尼杯）用更细的间距 */
@@ -10395,19 +10430,15 @@ var qrcode = function() {
     var span = fillBottom - fillTop;
     var rowCount = Math.max(1, Math.floor(span / step));
     var marks = '';
-    for (var row = 0; bands.length && row < rowCount; row++) {
-      var t = (row + .5) / rowCount;
-      var y = fillBottom - t * span;
-      var band = bands.find(function (b) { return t <= b.hi + 1e-9; }) || bands[bands.length - 1];
-      // 古典杯的上部留出间距，底部方纹逐行错开，仍以杯身中轴左右对称。
-      var columnStep = art === GLASS_ART.rocks ? step * (.92 + .37 * t) : step;
-      var stagger = art === GLASS_ART.rocks && CUP_MARK[band.g.cat] === 'square' && row % 2 ? .5 : 0;
-      for (var column = 0; ; column++) {
-        var offset = Math.round((column + stagger) * columnStep * 10) / 10;
-        var edge = offset + markSize + .35;
-        if (!fitsGlassBox(art.inner, 50 - edge, y - markSize, 50 + edge, y + markSize)) break;
-        marks += drawCupMark(band.g.cat, 50 - offset, y, markSize);
-        if (offset) marks += drawCupMark(band.g.cat, 50 + offset, y, markSize);
+    if (art === GLASS_ART.rocks) {
+      marks = drawRocksBands(art, bands, fillBottom, span, step);
+    }
+    if (!marks) {
+      for (var row = 0; bands.length && row < rowCount; row++) {
+        var t = (row + .5) / rowCount;
+        var y = fillBottom - t * span;
+        var band = bands.find(function (b) { return t <= b.hi + 1e-9; }) || bands[bands.length - 1];
+        marks += drawCupRow(art, band.g.cat, y, markSize, step, 0);
       }
     }
 
