@@ -50,22 +50,25 @@
      （既用来裁剪、也用来铺颗粒）。画布 100 × 150，杯子站在 y≈134 的地面上。 */
   var GLASS_ART = {
     icecup: {
-      outer: 'M17,20 L29,137 L71,137 L83,20',
+      outer: 'M17,20 L28,130 Q29,137 36,137 H64 Q71,137 72,130 L83,20',
       rim: 'M17,20 L83,20',
       inner: [[22, 27], [33, 132], [67, 132], [78, 27]],
-      top: 27, bottom: 132
+      top: 27, bottom: 132,
+      ice: { full: [[55, 45, 1.08, -11], [55, 75, 1.02, 14], [54, 109, .92, -9]], half: [[53, 110, .98, -13], [57, 90, .74, 16]] }
     },
     highball: {
-      outer: 'M22,16 L26,140 L74,140 L78,16',
+      outer: 'M22,16 L26,132 Q26,140 34,140 H66 Q74,140 74,132 L78,16',
       rim: 'M22,16 L78,16',
       inner: [[27, 23], [31, 135], [69, 135], [73, 23]],
-      top: 23, bottom: 135
+      top: 23, bottom: 135,
+      ice: { full: [[53, 42, 1, 12], [53, 76, .94, -12], [52, 111, .92, 10]], half: [[53, 114, .95, -9], [53, 94, .72, 16]] }
     },
     rocks: {
-      outer: 'M14,70 L19,141 L81,141 L86,70',
+      outer: 'M14,70 L19,130 Q20,141 30,141 H70 Q80,141 81,130 L86,70',
       rim: 'M14,70 L86,70',
       inner: [[20, 77], [25, 135], [75, 135], [80, 77]],
-      top: 77, bottom: 135
+      top: 77, bottom: 135,
+      ice: { full: [[42, 95, 1.12, -13], [58, 116, 1.2, 11]], half: [[55, 116, 1.19, -10]] }
     },
     coupe: {
       outer: 'M16,34 Q16,72 50,72 Q84,72 84,34',
@@ -76,6 +79,14 @@
               [60, 67], [69, 62], [75, 56], [78, 48], [79, 39]],
       top: 39, bottom: 68
     },
+    flute: {
+      outer: 'M33,18 C32,46 33,80 43,94 Q50,103 57,94 C67,80 68,46 67,18',
+      rim: 'M33,18 H67',
+      stem: 'M50,99 V130',
+      foot: 'M30,135 Q50,128 70,135',
+      inner: [[37, 24], [37, 53], [40, 76], [46, 91], [50, 94], [54, 91], [60, 76], [63, 53], [63, 24]],
+      top: 24, bottom: 94
+    },
     hurricane: {
       outer: 'M20,18 Q16,56 32,74 Q42,86 44,96 L56,96 Q58,86 68,74 Q84,56 80,18',
       rim: 'M20,18 L80,18',
@@ -84,7 +95,8 @@
       inner: [[25, 24], [23, 34], [24, 44], [28, 53], [34, 61], [41, 68], [45, 76],
               [46, 84], [46, 92], [54, 92], [54, 84], [55, 76], [59, 68], [66, 61],
               [72, 53], [76, 44], [77, 34], [75, 24]],
-      top: 24, bottom: 92
+      top: 24, bottom: 92,
+      ice: { full: [[54, 38, .99, -14], [56, 60, .86, 13], [51, 77, .67, -14]], half: [[51, 76, .78, 12]] }
     },
     shot: {
       outer: 'M32,84 L37,140 L63,140 L68,84',
@@ -1412,6 +1424,19 @@
     svg.innerHTML = '<title>风味雷达图</title>' + out;
   }
 
+  function drawCupIce(layout) {
+    /* 冰块的位置和数量只示意冰量档位，重量以杯图下方的估算为准。 */
+    return layout.map(function (cube) {
+      return '<g class="g-cube" transform="translate(' + cube[0] + ' ' + cube[1] + ') rotate('
+        + cube[3] + ') scale(' + cube[2] + ')">'
+        + '<path class="g-cube-body" d="M-13,-9 Q-13,-11 -10,-12 L-2,-15 Q0,-16 3,-15 L12,-11 Q14,-10 14,-7 L13,7 Q13,10 10,11 L2,15 Q0,16 -3,15 L-11,11 Q-14,10 -14,7 Z"/>'
+        + '<path class="g-cube-top" d="M-12,-9 L-1,-13 Q0,-14 2,-13 L12,-9 Q13,-8 11,-7 L1,-2 Q0,-1 -2,-2 L-12,-7 Q-13,-8 -12,-9 Z"/>'
+        + '<path class="g-cube-side" d="M2,-1 L11,-6 L11,7 Q11,8 9,9 L2,13 Z"/>'
+        + '<path class="g-cube-edge" d="M-10,-5 L-2,-1 Q0,0 2,-1 L10,-5 M0,1 V11 M-10,6 L-5,9"/>'
+        + '</g>';
+    }).join('');
+  }
+
   function bar(label, val, cap) {
     return '<div class="sub">' +
       '<div class="sbar"><span class="sb-l">' + label + '</span>' +
@@ -1549,8 +1574,12 @@
     document.getElementById('resultScore').hidden = !scored;
     document.getElementById('verdictTitle').hidden = empty;
     document.getElementById('cupHeading').textContent = empty ? '杯子里' : '杯中配料';
+    var iceLabel = a.hasIce ? iceNow(glass).name : '不加冰';
+    var iceWeight = a.iceMass ? ' · 约 ' + a.iceMass + ' g' : '';
     document.getElementById('glassSummary').innerHTML = empty ? ''
-      : '<b>' + Math.round(a.finalVol) + ' ml</b><span>预估酒精度 ' + a.abv.toFixed(1) + '%</span>';
+      : '<b class="glass-type">' + esc(glass.name) + '</b><span>' + iceLabel + iceWeight + '</span>'
+        + '<span class="glass-readings"><span><b>' + Math.round(a.finalVol) + ' <small>ml</small></b><span>预估液量</span></span>'
+        + '<span><b>' + a.abv.toFixed(1) + '<small>%</small></b><span>预估度数</span></span></span>';
     document.getElementById('cupPanel').classList.toggle('is-empty', empty);
     ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
       document.getElementById(id).hidden = empty;
@@ -2424,7 +2453,7 @@
       if (baseCats[c.id]) return;
       items.push({ name: c.name, color: CAT_STYLE[c.id] || CAT_STYLE.mixer });
     });
-    items.push({ name: '冰', color: '#ffffff', ice: 1 });
+    items.push({ name: '冰', color: '#cee5ec', ice: 1 });
     box.innerHTML = items.map(function (it) {
       return '<span class="lg-item"><i class="' + (it.ice ? 'lg-ice' : 'lg-dot') + '" style="background:'
         + it.color + '"></i>' + esc(it.name) + '</span>';
@@ -3549,11 +3578,7 @@
     var g = glassOf(state.glass);
     var art = GLASS_ART[g.id] || GLASS_ART.icecup;
     var a = analyze();
-    /* 液面高度只由液体量决定；冰的情况看你选的冰量：
-       满冰 = 冰一直堆到杯口；半杯冰 = 几块冰漂在液面上；不加冰 = 没有。 */
     var lv = iceNow(g);
-    var liquidFrac = clamp(a.liquid / g.cap, 0, 1);
-    var y0 = art.bottom - liquidFrac * (art.bottom - art.top);
 
     /* 这杯是什么组成的：每样材料占的高度比例（从下往上，先倒的在下面） */
     var items = [];
@@ -3603,24 +3628,7 @@
       }
     }
 
-    /* 冰：画在点阵后面（从点与点之间的缝里透出来），规规矩矩的正方形。
-       冰是沉在杯里的——满冰整杯塞到杯口，半杯冰只有杯底那一段。 */
-    var ice = '';
-    if (a.hasIce && a.liquid > 0) {
-      var iceStep = step * 4, iceSize = iceStep - 4;
-      var half = step / 2;                 /* 错开半个点距：方格边落在点的缝里才看得见 */
-      var zoneTop = lv.id === 'half'
-        ? art.bottom - (art.bottom - art.top) * 0.46 : art.top + 2 + half;
-      var zoneBot = art.bottom - 1;
-      for (var iy = zoneTop; iy + iceSize <= zoneBot; iy += iceStep) {
-        for (var ix = 6 + half; ix + iceSize <= 94; ix += iceStep) {
-          if (!insidePoly(art.inner, ix + iceSize / 2, iy + iceSize / 2)) continue;
-          ice += '<rect x="' + ix.toFixed(1) + '" y="' + iy.toFixed(1) + '" width="' + iceSize.toFixed(1)
-            + '" height="' + iceSize.toFixed(1) + '" rx="1" fill="#ffffff" fill-opacity="0.5"'
-            + ' stroke="#3b3229" stroke-opacity="0.55" stroke-width="0.9"/>';
-        }
-      }
-    }
+    var ice = !empty && a.hasIce && art.ice ? drawCupIce(art.ice[lv.id]) : '';
 
     var outline = '<path class="g-line" d="' + art.outer + '"/>' +
       (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
@@ -3635,7 +3643,7 @@
         '<stop offset=".55" stop-color="#f0e4ce"/><stop offset=".86" stop-color="#e6d0ae"/>' +
         '<stop offset="1" stop-color="#f5e4c7"/></linearGradient>';
       return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath>' + surface + '</defs>' +
-        body + '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
+        body + '<g clip-path="url(#' + clipId + ')">' + dots + ice + '</g>' + outline;
     }
     var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
     var preview = document.getElementById('glassPreview');

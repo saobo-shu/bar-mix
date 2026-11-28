@@ -197,9 +197,8 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>怎么读结果</summary>
         <div class="body">
           <ul>
-            <li><b>杯子里的那张图怎么看：</b>点阵里每一颗就是一种材料，
-              <b>从下往上一层就是一样材料，这层有多高，就是它占多少</b>——先倒的在下面。
-              颜色代表类别，看下面的图例；白色方格是冰（画在颗粒背后，满冰铺满整杯、半杯冰只有杯底那一段）。
+            <li><b>杯子里的那张图怎么看？</b>颗粒按材料分层，先倒的在下面，层高表示材料的比例，颜色对应配料表里的色点。
+              浅蓝色冰块用来区分满冰、半杯冰和不加冰。具体冰量看杯图下方的预估重量。
               <div class="legend" id="glassLegend"></div></li>
         <li><b>分数和风味图都只是参考</b>：它们是按配比推算出来的，用来比较和调整方向，不是客观事实。
         真正有用的是下面三块：风味图（这杯是什么味道）、「冰化开会怎么样」（会变多淡）、「怎么再调一步」（下一步加什么）。</li>
@@ -242,7 +241,10 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
           <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
           <figcaption class="result-flavors" id="resultFlavors" aria-live="polite"></figcaption>
         </figure>
-        <button type="button" class="result-add" data-goto-lib="1"><span aria-hidden="true">+</span> 加材料</button>
+        <div class="result-actions">
+          <button type="button" class="result-add" data-goto-lib="1"><span aria-hidden="true">+</span> 加材料</button>
+          <button type="button" class="result-ingredients" data-goto-cup="1">看配料 <span aria-hidden="true">›</span></button>
+        </div>
       </div>
     </div>
     <div class="result-inspector" id="resultContent" role="region" aria-label="调整建议与详细数据" hidden>

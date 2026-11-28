@@ -622,7 +622,10 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .glasssvg { width: 100%; height: auto; display: block; }
 .g-body { fill: none; }
 .g-line { fill: none; stroke: #3b3229; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.g-ice { fill: rgba(255, 255, 255, .5); stroke: #3b3229; stroke-width: 1.3; }
+.g-cube-body { fill: #cee5ec; fill-opacity: .74; stroke: #405c63; stroke-opacity: .8; stroke-width: .9; }
+.g-cube-top { fill: #f6ffff; fill-opacity: .78; }
+.g-cube-side { fill: #6799a7; fill-opacity: .6; }
+.g-cube-edge { fill: none; stroke: #fff; stroke-opacity: .93; stroke-width: .9; stroke-linecap: round; }
 .glassnote { margin: 0; line-height: 1.65; }
 
 /* ---------------- 这杯酒最后的构成：酒液 / 做法加水 / 冰化水 ---------------- */
@@ -1162,11 +1165,19 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 .result-overview #radar .shape { fill: rgba(245, 209, 154, .24); stroke: var(--stage-gold); }
 .result-overview #radar .node { fill: var(--stage-gold); }
 #glassSummary, .result-flavors { min-height: 34px; margin-top: 5px; line-height: 1.35; font-size: 11.5px; color: var(--stage-muted); }
-#glassSummary { display: grid; font-variant-numeric: tabular-nums; }
-#glassSummary b { font-size: 15px; color: var(--stage-ink); }
+#glassSummary {
+  display: grid; gap: 2px; font-variant-numeric: tabular-nums;
+}
+.glass-type { color: var(--stage-ink); font-size: 13px; overflow-wrap: anywhere; }
+.glass-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin-top: 5px; }
+.glass-readings > span { display: grid; gap: 1px; }
+.glass-readings > span + span { border-inline-start: 1px solid var(--stage-line); }
+.glass-readings b { color: var(--stage-ink); font-size: clamp(12px, 1.3vw, 16px); line-height: 1.2; }
+.glass-readings b small { font-size: .75em; font-weight: 550; }
+.glass-readings b + span { font-size: 10.5px; }
 .result-flavors { display: grid; align-content: center; color: var(--stage-ink); }
 .result-flavors:empty, #page-bar .advice:empty { display: none; }
-.result-add { display: none; }
+.result-actions { display: none; }
 .result-inspector { margin-top: 17px; }
 .p-result .adv { background: var(--bar-stage); border-radius: 9px; font-size: 13px; padding: 9px 12px; color: var(--text); }
 .p-result .adv.warn { background: var(--danger-bg); }
@@ -1190,13 +1201,17 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 }
 @media (max-width: 959px) {
   #resultAnchor:has(.result-empty:not([hidden])) { display: none; }
+  .result-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 3px; }
   .result-add {
-    grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
-    min-height: 44px; margin-top: 3px; padding: 5px 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 5px 14px; border-radius: 999px;
     background: rgba(245, 209, 154, .13); border: 1px solid var(--stage-line); color: var(--stage-ink);
     font-size: 13px; font-weight: 650;
   }
   .result-add span { font-size: 17px; line-height: 1; color: var(--stage-gold); }
+  .result-ingredients {
+    min-height: 44px; padding: 5px 9px; border: 0; border-radius: 8px; background: none; color: var(--stage-ink); font-size: 13px;
+  }
+  .result-ingredients span { margin-inline-start: 3px; color: var(--stage-gold); }
 }
 @media (max-width: 480px) {
   #page-bar { gap: 12px; }

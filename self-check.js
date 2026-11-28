@@ -360,6 +360,25 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   fire({ act: 'plus', id: 'syrup' });
   if (!before || sugarDots(els.glassPreview.innerHTML) <= before || B.state.cup.get('syrup') !== 20)
     bad('工作台', '加糖浆后，和配料色点同色的颗粒没有增加');
+
+  const cubes = () => (els.glassPreview.innerHTML.match(/class="g-cube"/g) || []).length;
+  const fullCubes = cubes();
+  const fullDots = sugarDots(els.glassPreview.innerHTML);
+  const fullIce = B.analyze().iceMass;
+  fire({ ice: 'half' });
+  const halfCubes = cubes();
+  const halfIce = B.analyze().iceMass;
+  const halfShown = els.glassSummary.innerHTML.includes('半杯冰 · 约 ' + halfIce + ' g');
+  fire({ ice: 'none' });
+  if (!(fullCubes > halfCubes && halfCubes > 0 && cubes() === 0 && fullIce > halfIce && halfShown
+      && els.glassSummary.innerHTML.includes('不加冰') && sugarDots(els.glassPreview.innerHTML) === fullDots))
+    bad('杯图', '冰块和冰量文字应随冰量切换，材料的色点应保留');
+  fire({ glass: 'flute' });
+  const champagneSvg = els.glassPreview.innerHTML;
+  fire({ glass: 'icecup' });
+  if (!champagneSvg.includes('M50,99 V130') || champagneSvg.includes('class="g-cube"')
+      || !els.glassPreview.innerHTML.includes('class="g-cube"') || !els.glassSummary.innerHTML.includes('便利店冰杯'))
+    bad('杯图', '香槟杯应画成带杯脚的无冰细长杯，换杯后应同步更新杯型和冰量');
   B.state.glass = 'highball'; B.state.iceLevel = 'full'; B.state.method = 'shake';
   B.load([['gin', 40], ['tonic', 90]]);
   if (!els.advice.innerHTML.includes('不能进摇壶') || els.adviceExtra.innerHTML.includes('不能进摇壶'))
