@@ -2590,8 +2590,7 @@
     state.refNotStocked = r.needs.map(notStockedName).filter(function (x) { return !!x; });
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
-    var anchor = document.getElementById('cupPanel');
-    if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showLoadedCup();
   }
 
   /* =========================================================
@@ -3386,6 +3385,18 @@
     renderSideCounts();
   }
 
+  function showLoadedCup(focusHeading) {
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 959px)').matches;
+    var showResult = narrow && state.cup.size > 0;
+    if (focusHeading) {
+      var heading = document.getElementById(showResult ? 'resultHeading' : 'cupHeading');
+      if (heading.focus) heading.focus({ preventScroll: true });
+    }
+    var anchor = document.getElementById(showResult ? 'resultAnchor' : 'cupPanel');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (anchor.scrollIntoView) anchor.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+  }
+
   /* 把酒单里的配方装进杯子，并跳到调酒台 */
   function loadRefFromMenu(i) {
     var r = REF_RECIPES[i];
@@ -3394,8 +3405,7 @@
     if (p >= 0) presetLoad(p);
     else loadRefRecipe(i);
     setPage('bar', true);
-    var anchor = document.getElementById('cupPanel');
-    if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showLoadedCup();
   }
   /* 和用户点预设卡片走同一条路（BarMix.preset 就是它） */
   function presetLoad(i) {
@@ -3430,8 +3440,7 @@
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
     setPage('bar', true);
-    var anchor = document.getElementById('cupPanel');
-    if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showLoadedCup();
   }
 
   /* 调酒台右上角：把当前这杯存进「我的特调」 */
@@ -3619,9 +3628,14 @@
       (art.foot ? '<path class="g-line" d="' + art.foot + '"/>' : '') +
       (art.handle ? '<path class="g-line" d="' + art.handle + '"/>' : '');
     var clipPath = polyPath(art.inner);
+    var body = '<path class="g-body" d="' + art.outer + '"/>';
     function glassMarkup(clipId) {
-      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
-        '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
+      var surface = '<linearGradient id="' + clipId + '-surface">' +
+        '<stop offset="0" stop-color="#d8bb8b"/><stop offset=".13" stop-color="#f6ead4"/>' +
+        '<stop offset=".55" stop-color="#f0e4ce"/><stop offset=".86" stop-color="#e6d0ae"/>' +
+        '<stop offset="1" stop-color="#f5e4c7"/></linearGradient>';
+      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath>' + surface + '</defs>' +
+        body + '<g clip-path="url(#' + clipId + ')">' + ice + dots + '</g>' + outline;
     }
     var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
     var preview = document.getElementById('glassPreview');
@@ -3755,12 +3769,7 @@
       var fromStarter = t.dataset.startSour !== undefined;
       presetLoad(fromStarter ? presetIndexByName('威士忌酸') : +t.dataset.sidePreset);
       setPage('bar', true);
-      if (fromStarter) {
-        var heading = document.getElementById('cupHeading');
-        if (heading.focus) heading.focus({ preventScroll: true });
-      }
-      var sideAnchor = document.getElementById('cupPanel');
-      if (sideAnchor && sideAnchor.scrollIntoView) sideAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showLoadedCup(fromStarter);
       return;
     }
     /* 空杯两个入口 / 小杯子摘要 / toast 撤销 */
@@ -3993,7 +4002,7 @@
     if (t.dataset.preset) {
       presetLoad(+t.dataset.preset);
       setPage('bar', true);
-      document.getElementById('cupPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showLoadedCup();
       return;
     }
 

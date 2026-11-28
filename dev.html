@@ -214,6 +214,63 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
   </section>
 
   <div class="cols">
+    <div class="col-b" id="resultAnchor">
+
+  <!-- 杯图、综合评分和风味图一起显示，详情在下方展开 -->
+  <section class="panel p-result" id="resultPanel" aria-labelledby="resultHeading">
+    <div class="result-overview">
+      <div class="panel-head">
+        <div class="result-title">
+          <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
+          <p class="v-title" id="verdictTitle" hidden></p>
+        </div>
+        <div class="big-score" id="resultScore" hidden>
+          <span class="score-label">综合评分</span>
+          <b id="bigScore"></b><span id="scoreUnit"> / 100</span>
+        </div>
+      </div>
+      <div class="result-empty" id="resultEmpty">
+        <span class="result-empty-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p>加料后，这里会显示杯图、评分和风味图。</p>
+      </div>
+      <div class="result-visuals" id="cupStage" hidden>
+        <figure class="result-glass">
+          <div id="filledGlassSlot"></div>
+          <figcaption id="glassSummary"></figcaption>
+        </figure>
+        <figure class="result-radar">
+          <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
+          <figcaption class="result-flavors" id="resultFlavors" aria-live="polite"></figcaption>
+        </figure>
+        <button type="button" class="result-add" data-goto-lib="1"><span aria-hidden="true">+</span> 加材料</button>
+      </div>
+    </div>
+    <div class="result-inspector" id="resultContent" role="region" aria-label="调整建议与详细数据" hidden>
+      <ul class="advice" id="advice"></ul>
+      <details class="result-more" id="adviceMore" hidden>
+        <summary>更多调整建议</summary>
+        <ul class="advice" id="adviceExtra"></ul>
+      </details>
+      <details class="result-more result-breakdown" id="resultDetails">
+        <summary>风味与评分明细</summary>
+        <p class="v-text" id="verdictText"></p>
+        <p class="top-flavor" id="topFlavor"></p>
+        <p class="famline" id="famLine"></p>
+        <div class="subs" id="subScores"></div>
+        <div class="dilute" id="diluteBox"></div>
+        <div class="storebox" id="storeBox"></div>
+      </details>
+      <details class="result-more result-breakdown" id="glassDetails">
+        <summary>杯量与稀释</summary>
+        <div class="stats" id="stats"></div>
+        <p class="hint glassnote" id="glassNote"></p>
+        <div class="mixbar" id="mixBar"></div>
+      </details>
+    </div>
+  </section>
+
+    </div><!-- /col-b -->
+
   <div class="col-a">
 
   <!-- 杯中配料 -->
@@ -287,61 +344,6 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
   </section>
 
     </div><!-- /col-a -->
-    <div class="col-b" id="resultAnchor">
-
-  <!-- 杯图、综合评分和风味图一起显示，详情在下方展开 -->
-  <section class="panel p-result" id="resultPanel" aria-labelledby="resultHeading">
-    <div class="result-overview">
-      <div class="panel-head">
-        <div class="result-title">
-          <h3 id="resultHeading" tabindex="-1">这杯的风味</h3>
-          <p class="v-title" id="verdictTitle" hidden></p>
-        </div>
-        <div class="big-score" id="resultScore" hidden>
-          <span class="score-label">综合评分</span>
-          <b id="bigScore"></b><span id="scoreUnit"> / 100</span>
-        </div>
-      </div>
-      <div class="result-empty" id="resultEmpty">
-        <span class="result-empty-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <p>加料后，这里会显示杯图、评分和风味图。</p>
-      </div>
-      <div class="result-visuals" id="cupStage" hidden>
-        <figure class="result-glass">
-          <div id="filledGlassSlot"></div>
-          <figcaption id="glassSummary"></figcaption>
-        </figure>
-        <figure class="result-radar">
-          <div class="radar-wrap"><svg id="radar" role="img" aria-label="风味雷达图"></svg></div>
-          <figcaption class="result-flavors" id="resultFlavors" aria-live="polite"></figcaption>
-        </figure>
-      </div>
-    </div>
-    <div class="result-inspector" id="resultContent" role="region" aria-label="调整建议与详细数据" hidden>
-      <ul class="advice" id="advice"></ul>
-      <details class="result-more" id="adviceMore" hidden>
-        <summary>更多调整建议</summary>
-        <ul class="advice" id="adviceExtra"></ul>
-      </details>
-      <details class="result-more result-breakdown" id="resultDetails">
-        <summary>风味与评分明细</summary>
-        <p class="v-text" id="verdictText"></p>
-        <p class="top-flavor" id="topFlavor"></p>
-        <p class="famline" id="famLine"></p>
-        <div class="subs" id="subScores"></div>
-        <div class="dilute" id="diluteBox"></div>
-        <div class="storebox" id="storeBox"></div>
-      </details>
-      <details class="result-more result-breakdown" id="glassDetails">
-        <summary>杯量与稀释</summary>
-        <div class="stats" id="stats"></div>
-        <p class="hint glassnote" id="glassNote"></p>
-        <div class="mixbar" id="mixBar"></div>
-      </details>
-    </div>
-  </section>
-
-    </div><!-- /col-b -->
   </div><!-- /cols -->
 
   <!-- ④ 手边有什么 → 现在能做什么 -->
