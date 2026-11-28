@@ -1347,27 +1347,38 @@
     var topbar = document.querySelector('.topbar');
     var tabbar = document.querySelector('.tabbar');
     if (!topbar || !tabbar || typeof ResizeObserver !== 'function') return;
+    var library = document.getElementById('libPanel');
+    var preview = document.getElementById('miniCup');
     var viewport = window.visualViewport;
     var style = document.body.style;
     function update() {
       style.setProperty('--lib-topbar', Math.ceil(topbar.getBoundingClientRect().height) + 'px');
-      style.setProperty('--lib-tabbar', Math.ceil(tabbar.getBoundingClientRect().height) + 'px');
       if (viewport && viewport.scale === 1) {
-        style.setProperty('--lib-viewport', Math.floor(viewport.height) + 'px');
         style.setProperty('--lib-keyboard-offset', Math.max(0, Math.round(
           document.documentElement.clientHeight - viewport.height - viewport.offsetTop)) + 'px');
       } else {
-        style.removeProperty('--lib-viewport');
         style.removeProperty('--lib-keyboard-offset');
       }
     }
     var observer = new ResizeObserver(update);
     observer.observe(topbar);
-    observer.observe(tabbar);
     if (viewport) {
       viewport.addEventListener('resize', update);
       viewport.addEventListener('scroll', update);
     }
+    library.addEventListener('focusin', function (event) {
+      var control = event.target;
+      if (!control.matches(':focus-visible') || preview.contains(control)) return;
+      var bottomBar = tabbar.getBoundingClientRect();
+      if (!bottomBar.height) return;
+      var rect = control.getBoundingClientRect();
+      var top = topbar.getBoundingClientRect().bottom;
+      var dock = preview.getBoundingClientRect();
+      var lowerEdge = dock.height && dock.top <= top + 1 ? dock.bottom : top;
+      if (rect.top < lowerEdge || rect.bottom > bottomBar.top) {
+        control.scrollIntoView({ block: 'center' });
+      }
+    });
     update();
   }
 

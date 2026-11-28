@@ -140,10 +140,10 @@ var Glassware = (function () {
       for (let row=0;row<count;row++) {
         const y=base-(row+.5)*gap;
         const width=halfWidth(shape.profile,y)-3;
-        const radius=Math.min(compact ? 2.65 : 1.7,gap*.26);
+        const radius=compact ? Math.min(3.9,gap*.38) : Math.min(1.7,gap*.26);
         if (compact) {
           if (width > radius*4) {
-            marks+=mark(it.cat,50-width*.8,y,radius)+mark(it.cat,50+width*.8,y,radius);
+            marks+=mark(it.cat,50-width*.46,y,radius)+mark(it.cat,50+width*.46,y,radius);
           } else if (width>radius) marks+=mark(it.cat,50,y,radius);
           continue;
         }
@@ -168,14 +168,12 @@ var Glassware = (function () {
     // 保留完整一排，不把最后一对冰块从中间截开。
     const cutoff = shape.ice[Math.min(halfStart,shape.ice.length-1)][1];
     const blocks=level==='half' ? shape.ice.filter(block=>block[1]>=cutoff) : shape.ice;
-    return blocks.map(([cx,cy,w,h],i)=>{
+    return blocks.map(([cx,cy,width,height],i)=>{
+      const w=width*.88, h=height*.88;
       const left=cx-w/2, top=cy-h/2, bevel=i%2 ? .24 : .15;
       const vertex=(x,y)=>pt(left+x*w,top+y*h);
-      return {
-        edge:'M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
-          +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z',
-        facet:'M'+vertex(.19,.19)+' L'+vertex(.105,.59)
-      };
+      return 'M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
+        +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z';
     });
   }
   const details = {
@@ -270,22 +268,16 @@ var Glassware = (function () {
       && b52.every((id,i)=>liquids[i]?.id===id);
     const liquid=drawLiquid(shape,liquids,top,line,layered);
     const blocks=items.length ? iceBlocks(shape,ice) : [];
-    const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(block=>
-      '<path class="g-cube" d="'+block.edge+'"/>'
-      +(compact ? '' : '<path class="g-facet" d="'+block.facet+'"/>')).join('')+'</g>' : '';
-    // 纹样和气泡在冰块周围留白，液面与酒液仍然从透明冰块后面经过。
-    const maskId=clipId+'-ice';
-    const mask=blocks.length ? '<mask id="'+maskId+'" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="150">'
-      +'<rect width="100" height="150" fill="white"/>'+blocks.map(block=>
-        '<path d="'+block.edge+'" fill="black" stroke="black" stroke-width="'+(compact ? 4 : 2.8)+'" stroke-linejoin="round"/>'
-      ).join('')+'</mask>' : '';
+    const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(edge=>
+      '<path class="g-cube" d="'+edge+'"/>').join('')+'</g>' : '';
     const marks=layered ? '' : materialRows(shape,liquids,top,compact);
-    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath>'+mask+'</defs>'
+    // 杯壁只裁剪超出杯身的内容。配料层完整叠在半透明冰块上方。
+    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath></defs>'
       +'<path class="g-body" d="'+shape.wall+'"/><g clip-path="url(#'+clipId+')">'+liquid
-      +cubes+'<g'+(mask ? ' mask="url(#'+maskId+')"' : '')+'><g class="g-materials">'
-      +marks+(compact ? '' : solids(shape,items,top))+'</g>'
-      +(fizz && liquid ? bubbles(shape,top,compact) : '')+'</g>'
       +(liquid ? '<path class="g-surface" d="'+line+'"/>' : '')
+      +cubes+'<g class="g-materials">'
+      +marks+(compact ? '' : solids(shape,items,top))+'</g>'
+      +(fizz && liquid ? bubbles(shape,top,compact) : '')
       +'</g>'+outline(shape)+garnish(shape,items);
   }
   return {render,mark,palette};

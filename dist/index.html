@@ -473,15 +473,21 @@ main {
 .p-cup { order: 1; }
 .p-lib { order: 3; }
 
-/* 窄屏材料库把杯图留在滚动区外。双列布局使用右栏的完整杯图。 */
+/* 摘要占一行，按钮只靠左占一小块。粘住时用面板底色隔开经过的材料。 */
 .minicup {
-  margin: 0 0 10px;
+  position: sticky;
+  top: var(--lib-topbar, calc(57px + env(safe-area-inset-top, 0px)));
+  z-index: 8;
+  padding-block: 6px;
+  margin-block-end: 4px;
+  background: var(--card);
 }
 .minicup-preview {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%;
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  min-inline-size: min(220px, 100%); max-inline-size: 100%;
   padding: 3px 12px 3px 4px; text-align: start;
   border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); box-shadow: 0 3px 10px -7px var(--text);
+  background: var(--card); box-shadow: 0 2px 7px rgba(34, 26, 17, .16);
 }
 .minicup-preview::after {
   content: ''; width: 6px; height: 6px; flex: none; margin-inline-start: auto;
@@ -677,14 +683,13 @@ details.panel:not([open]) { padding-bottom: 13px; }
 .g-base { stroke: var(--glass-champagne); stroke-width: .78; }
 .g-liquid { opacity: .16; }
 .g-stratum { opacity: .5; }
-.g-ice-outline { fill: rgba(228, 219, 200, .13); stroke: var(--glass-champagne); stroke-width: 1.08; }
-.g-facet { fill: none; opacity: .68; stroke-width: .75; }
+.g-ice-outline { fill: rgba(228, 219, 200, .04); stroke: var(--glass-champagne); stroke-opacity: .57; stroke-width: .95; }
 .g-surface { fill: none; stroke: var(--glass-amber); stroke-width: .95; }
 .g-bubbles { fill: none; stroke: var(--glass-champagne); stroke-width: .85; }
 .g-garnish { fill: var(--glass-ink); stroke: var(--glass-copper); stroke-width: 1.25; }
 #miniGlass .g-line, .glass-mini .g-line { stroke-width: 2.35; }
-:is(#miniGlass, .glass-mini) .g-ice-outline { stroke-width: 1.6; }
-:is(#miniGlass, .glass-mini) .g-liquid { opacity: .3; }
+:is(#miniGlass, .glass-mini) .g-liquid { opacity: .24; }
+:is(#miniGlass, .glass-mini) .g-materials [stroke] { stroke-width: 1.9; }
 :is(#miniGlass, .glass-mini) .g-surface { stroke-width: 1.6; }
 :is(#miniGlass, .glass-mini) .g-bubbles { stroke-width: 1.25; }
 .glassnote { margin: 0; line-height: 1.65; }
@@ -1254,20 +1259,8 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
 }
 @media (max-width: 959px) {
   #libPanel {
-    --lib-gap: .5rem;
-    display: flex;
-    flex-direction: column;
     /* 页面已有顶部安全区的滚动留白，从测得的顶栏高度里扣掉这部分。 */
-    scroll-margin-block-start: calc(var(--lib-topbar, 62px) + var(--lib-gap) - env(safe-area-inset-top, 0px));
-    max-block-size: max(13rem, calc(var(--lib-viewport, 100dvh) - var(--lib-topbar, 62px)
-      - var(--lib-tabbar, 64px) - var(--lib-gap) * 2));
-  }
-  #libPanel > :is(.panel-head, .minicup) { flex: none; }
-  .lib-scroll {
-    min-block-size: 0;
-    overflow-y: auto;
-    padding: 3px 2px 6px;
-    scroll-padding-block: 6px;
+    scroll-margin-block-start: calc(var(--lib-topbar, 62px) + .5rem - env(safe-area-inset-top, 0px));
   }
   body:has(#libSearch:focus) .tabbar { bottom: var(--lib-keyboard-offset, 0px); }
   #resultAnchor:has(.result-empty:not([hidden])) { display: none; }
@@ -1600,15 +1593,13 @@ footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 6p
         </span>
       </button>
     </aside>
-    <div class="lib-scroll" id="libScroll">
-      <div class="havebar">
-        <input type="search" id="libSearch" class="havesearch" placeholder="搜材料名、品牌…（跨分类找）" aria-label="搜索材料">
-        <button type="button" class="ghost" id="libClear">清空</button>
-      </div>
-      <nav class="cats" id="cats"></nav>
-      <div class="grid" id="lib"></div>
-      <p class="hint libfoot">每样材料都标了「放心买 / 注意 / 高风险」（判断标准是：<b>没冰箱的住处里，它买到手之后有多难伺候</b>）和「冷冻 / 冷藏 / 常温」（建议温度，决定它能把杯里的冰化掉多少）。点材料名可以看它的风味说明。</p>
+    <div class="havebar">
+      <input type="search" id="libSearch" class="havesearch" placeholder="搜材料名、品牌…（跨分类找）" aria-label="搜索材料">
+      <button type="button" class="ghost" id="libClear">清空</button>
     </div>
+    <nav class="cats" id="cats"></nav>
+    <div class="grid" id="lib"></div>
+    <p class="hint libfoot">每样材料都标了「放心买 / 注意 / 高风险」（判断标准是：<b>没冰箱的住处里，它买到手之后有多难伺候</b>）和「冷冻 / 冷藏 / 常温」（建议温度，决定它能把杯里的冰化掉多少）。点材料名可以看它的风味说明。</p>
   </section>
 
     </div><!-- /col-a -->
@@ -6929,10 +6920,10 @@ var Glassware = (function () {
       for (let row=0;row<count;row++) {
         const y=base-(row+.5)*gap;
         const width=halfWidth(shape.profile,y)-3;
-        const radius=Math.min(compact ? 2.65 : 1.7,gap*.26);
+        const radius=compact ? Math.min(3.9,gap*.38) : Math.min(1.7,gap*.26);
         if (compact) {
           if (width > radius*4) {
-            marks+=mark(it.cat,50-width*.8,y,radius)+mark(it.cat,50+width*.8,y,radius);
+            marks+=mark(it.cat,50-width*.46,y,radius)+mark(it.cat,50+width*.46,y,radius);
           } else if (width>radius) marks+=mark(it.cat,50,y,radius);
           continue;
         }
@@ -6957,14 +6948,12 @@ var Glassware = (function () {
     // 保留完整一排，不把最后一对冰块从中间截开。
     const cutoff = shape.ice[Math.min(halfStart,shape.ice.length-1)][1];
     const blocks=level==='half' ? shape.ice.filter(block=>block[1]>=cutoff) : shape.ice;
-    return blocks.map(([cx,cy,w,h],i)=>{
+    return blocks.map(([cx,cy,width,height],i)=>{
+      const w=width*.88, h=height*.88;
       const left=cx-w/2, top=cy-h/2, bevel=i%2 ? .24 : .15;
       const vertex=(x,y)=>pt(left+x*w,top+y*h);
-      return {
-        edge:'M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
-          +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z',
-        facet:'M'+vertex(.19,.19)+' L'+vertex(.105,.59)
-      };
+      return 'M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
+        +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z';
     });
   }
   const details = {
@@ -7059,22 +7048,16 @@ var Glassware = (function () {
       && b52.every((id,i)=>liquids[i]?.id===id);
     const liquid=drawLiquid(shape,liquids,top,line,layered);
     const blocks=items.length ? iceBlocks(shape,ice) : [];
-    const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(block=>
-      '<path class="g-cube" d="'+block.edge+'"/>'
-      +(compact ? '' : '<path class="g-facet" d="'+block.facet+'"/>')).join('')+'</g>' : '';
-    // 纹样和气泡在冰块周围留白，液面与酒液仍然从透明冰块后面经过。
-    const maskId=clipId+'-ice';
-    const mask=blocks.length ? '<mask id="'+maskId+'" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="150">'
-      +'<rect width="100" height="150" fill="white"/>'+blocks.map(block=>
-        '<path d="'+block.edge+'" fill="black" stroke="black" stroke-width="'+(compact ? 4 : 2.8)+'" stroke-linejoin="round"/>'
-      ).join('')+'</mask>' : '';
+    const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(edge=>
+      '<path class="g-cube" d="'+edge+'"/>').join('')+'</g>' : '';
     const marks=layered ? '' : materialRows(shape,liquids,top,compact);
-    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath>'+mask+'</defs>'
+    // 杯壁只裁剪超出杯身的内容。配料层完整叠在半透明冰块上方。
+    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath></defs>'
       +'<path class="g-body" d="'+shape.wall+'"/><g clip-path="url(#'+clipId+')">'+liquid
-      +cubes+'<g'+(mask ? ' mask="url(#'+maskId+')"' : '')+'><g class="g-materials">'
-      +marks+(compact ? '' : solids(shape,items,top))+'</g>'
-      +(fizz && liquid ? bubbles(shape,top,compact) : '')+'</g>'
       +(liquid ? '<path class="g-surface" d="'+line+'"/>' : '')
+      +cubes+'<g class="g-materials">'
+      +marks+(compact ? '' : solids(shape,items,top))+'</g>'
+      +(fizz && liquid ? bubbles(shape,top,compact) : '')
       +'</g>'+outline(shape)+garnish(shape,items);
   }
   return {render,mark,palette};
@@ -8429,27 +8412,38 @@ var Glassware = (function () {
     var topbar = document.querySelector('.topbar');
     var tabbar = document.querySelector('.tabbar');
     if (!topbar || !tabbar || typeof ResizeObserver !== 'function') return;
+    var library = document.getElementById('libPanel');
+    var preview = document.getElementById('miniCup');
     var viewport = window.visualViewport;
     var style = document.body.style;
     function update() {
       style.setProperty('--lib-topbar', Math.ceil(topbar.getBoundingClientRect().height) + 'px');
-      style.setProperty('--lib-tabbar', Math.ceil(tabbar.getBoundingClientRect().height) + 'px');
       if (viewport && viewport.scale === 1) {
-        style.setProperty('--lib-viewport', Math.floor(viewport.height) + 'px');
         style.setProperty('--lib-keyboard-offset', Math.max(0, Math.round(
           document.documentElement.clientHeight - viewport.height - viewport.offsetTop)) + 'px');
       } else {
-        style.removeProperty('--lib-viewport');
         style.removeProperty('--lib-keyboard-offset');
       }
     }
     var observer = new ResizeObserver(update);
     observer.observe(topbar);
-    observer.observe(tabbar);
     if (viewport) {
       viewport.addEventListener('resize', update);
       viewport.addEventListener('scroll', update);
     }
+    library.addEventListener('focusin', function (event) {
+      var control = event.target;
+      if (!control.matches(':focus-visible') || preview.contains(control)) return;
+      var bottomBar = tabbar.getBoundingClientRect();
+      if (!bottomBar.height) return;
+      var rect = control.getBoundingClientRect();
+      var top = topbar.getBoundingClientRect().bottom;
+      var dock = preview.getBoundingClientRect();
+      var lowerEdge = dock.height && dock.top <= top + 1 ? dock.bottom : top;
+      if (rect.top < lowerEdge || rect.bottom > bottomBar.top) {
+        control.scrollIntoView({ block: 'center' });
+      }
+    });
     update();
   }
 

@@ -378,15 +378,15 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   });
   const syrupMarks = [...fullSvg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="(#[a-f0-9]+)"/g)]
     .filter(m => sugarColor && m[3] === sugarColor[1]);
-  const iceMask = fullSvg.match(/<mask id="gclip-ice"[^>]*>(.*?)<\/mask>/)?.[1] || '';
-  if (!fullMaterials || !/<g class="g-ice-outline">[\s\S]+?<\/g><g mask="url\(#gclip-ice\)"><g class="g-materials">/.test(fullSvg)
+  if (!fullMaterials || !/<g class="g-ice-outline">[\s\S]+?<\/g><g class="g-materials">/.test(fullSvg)
       || new Set(iceRow.map(cube => cube[1])).size < 2
       || iceRow.some(a => !iceRow.some(b => b[1] === a[1] && Math.abs(a[0] + b[2] - 100) < .1))
-      || !iceEdges.every(edge => iceMask.includes('d="' + edge + '" fill="black" stroke="black"'))
-      || !syrupMarks.length
+      || /<mask\b|\bmask=/.test(fullSvg)
+      || !syrupMarks.some(m => iceRow.some(([left, top, right, bottom]) =>
+        Number(m[1]) > left && Number(m[1]) < right && Number(m[2]) > top && Number(m[2]) < bottom))
       || syrupMarks.some(m => !syrupMarks.some(n => n[2] === m[2] && Math.abs(Number(n[1]) + Number(m[1]) - 100) < .01)))
-    bad('杯图', '冰块要成排排列，并以实际边界在对称纹样中留白');
-  const colorsOf = marks => [...new Set(marks.match(/#[a-f0-9]{6}/g))].sort().join(',');
+    bad('杯图', '冰块要成排排列，材料必须完整画在冰块前方');
+  const colorsOf = (marks = '') => [...new Set(marks.match(/#[a-f0-9]{6}/g))].sort().join(',');
   const fullIce = B.analyze().iceMass;
   fire({ ice: 'half' });
   const halfCubes = cubes();
