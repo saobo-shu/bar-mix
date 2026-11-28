@@ -363,6 +363,7 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
 
   const cubes = () => (els.glassPreview.innerHTML.match(/class="g-cube"/g) || []).length;
   const fullCubes = cubes();
+  const masked = els.glassPreview.innerHTML.includes('<g mask="url(#gclip-ice-mask)">');
   const fullDots = sugarDots(els.glassPreview.innerHTML);
   const fullIce = B.analyze().iceMass;
   fire({ ice: 'half' });
@@ -373,6 +374,8 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   if (!(fullCubes > halfCubes && halfCubes > 0 && cubes() === 0 && fullIce > halfIce && halfShown
       && els.glassSummary.innerHTML.includes('不加冰') && sugarDots(els.glassPreview.innerHTML) === fullDots))
     bad('杯图', '冰块和冰量文字应随冰量切换，材料的色点应保留');
+  if (!masked || els.glassPreview.innerHTML.includes('id="gclip-ice-mask"'))
+    bad('杯图', '有冰用留白遮罩，不加冰时显示完整纹样');
   fire({ glass: 'flute' });
   const champagneSvg = els.glassPreview.innerHTML;
   fire({ glass: 'icecup' });

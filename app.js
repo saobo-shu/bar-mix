@@ -113,30 +113,31 @@
     }
   };
 
-  /* 材料的"粒子"样式：颜色按类别给（一眼看出是哪一类材料），
-     形状按材料 id 分配（同类里也能分清谁是谁）。 */
+  /* 色点和杯图纹样共用这一套配色，便于对照配料表。 */
   var CAT_STYLE = {
-    /* 六种基酒用同一族深色调，跟果汁/气泡那些浅色分开——
-       一眼能看出"深色的是酒，浅色的是配料"，同类之间再靠形状区分 */
-    whisky:  '#6b4322',
-    gin:     '#7a6a3a',
-    rum:     '#8a5228',
-    vodka:   '#948b80',
-    tequila: '#6d7a45',
-    brandy:  '#8c5a3c',
-    otherbase: '#7a6a58',
-    liqueur: '#a8593a',
-    wine:    '#7d3a4a',
-    sour:    '#e0a92c',
-    sweet:   '#ecd694',
-    juice:   '#d9782e',
-    mixer:   '#cbb894',
-    teacoffee: '#a8845a',
-    dairy:   '#e8ded0',
-    bitter:  '#8d3b2a',
-    fresh:   '#5f8a4f',
-    garnish: '#9aa86a',
-    ice:     '#ffffff'
+    whisky:  '#bd8d63',
+    gin:     '#b9ae79',
+    rum:     '#c28869',
+    vodka:   '#b6ad9f',
+    tequila: '#a1af81',
+    brandy:  '#ba826c',
+    otherbase: '#a59a8d',
+    liqueur: '#c18471',
+    wine:    '#b78393',
+    sour:    '#d3b66d',
+    sweet:   '#e3cda0',
+    juice:   '#d69a67',
+    mixer:   '#b1bcc0',
+    teacoffee: '#b79a76',
+    dairy:   '#d9cfc0',
+    bitter:  '#c47b75',
+    fresh:   '#99ae86',
+    garnish: '#a5b684'
+  };
+  var CUP_MARK = {
+    whisky: 'square', brandy: 'square', gin: 'dash', vodka: 'dash', rum: 'ring', tequila: 'diamond',
+    liqueur: 'square', wine: 'diamond', sour: 'slash', juice: 'slash', mixer: 'ring',
+    teacoffee: 'dash', dairy: 'ring', bitter: 'slash', fresh: 'dash', garnish: 'diamond'
   };
   function hashStr(s) {
     var h = 2166136261;
@@ -1424,17 +1425,22 @@
     svg.innerHTML = '<title>风味雷达图</title>' + out;
   }
 
-  function drawCupIce(layout) {
-    /* 冰块的位置和数量只示意冰量档位，重量以杯图下方的估算为准。 */
-    return layout.map(function (cube) {
-      return '<g class="g-cube" transform="translate(' + cube[0] + ' ' + cube[1] + ') rotate('
-        + cube[3] + ') scale(' + cube[2] + ')">'
-        + '<path class="g-cube-body" d="M-13,-9 Q-13,-11 -10,-12 L-2,-15 Q0,-16 3,-15 L12,-11 Q14,-10 14,-7 L13,7 Q13,10 10,11 L2,15 Q0,16 -3,15 L-11,11 Q-14,10 -14,7 Z"/>'
-        + '<path class="g-cube-top" d="M-12,-9 L-1,-13 Q0,-14 2,-13 L12,-9 Q13,-8 11,-7 L1,-2 Q0,-1 -2,-2 L-12,-7 Q-13,-8 -12,-9 Z"/>'
-        + '<path class="g-cube-side" d="M2,-1 L11,-6 L11,7 Q11,8 9,9 L2,13 Z"/>'
-        + '<path class="g-cube-edge" d="M-10,-5 L-2,-1 Q0,0 2,-1 L10,-5 M0,1 V11 M-10,6 L-5,9"/>'
-        + '</g>';
-    }).join('');
+  function drawCupMark(cat, x, y, size) {
+    var color = CAT_STYLE[cat] || CAT_STYLE.mixer;
+    var mark = CUP_MARK[cat];
+    var left = (x - size).toFixed(1), right = (x + size).toFixed(1);
+    var top = (y - size).toFixed(1), bottom = (y + size).toFixed(1);
+    var cx = x.toFixed(1), cy = y.toFixed(1);
+    var stroke = ' stroke="' + color + '" stroke-width="' + Math.max(.55, size * .5).toFixed(2) + '"';
+    if (mark === 'square')
+      return '<rect x="' + left + '" y="' + top + '" width="' + (2 * size).toFixed(2) + '" height="' + (2 * size).toFixed(2) + '" fill="' + color + '"/>';
+    if (mark === 'diamond')
+      return '<path d="M' + cx + ',' + top + ' L' + right + ',' + cy + ' ' + cx + ',' + bottom + ' ' + left + ',' + cy + ' Z" fill="' + color + '"/>';
+    if (mark === 'dash' || mark === 'slash')
+      return '<path d="M' + left + ',' + (mark === 'slash' ? bottom : cy) + ' L' + right + ',' + (mark === 'slash' ? top : cy)
+        + '" fill="none" stroke-linecap="round"' + stroke + '/>';
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + size.toFixed(2)
+      + (mark === 'ring' ? '" fill="none"' + stroke : '" fill="' + color + '"') + '/>';
   }
 
   function bar(label, val, cap) {
@@ -2441,23 +2447,14 @@
     }, 90);
   }
 
-  /* 杯子那张图的图例：色点 + 类别名
-     六种基酒颜色太接近，合成一条「基酒」；其余各占一条。
-     颜色直接从 CAT_STYLE 取，改配色时图例跟着变，不会走样。 */
+  /* 图例和杯图使用同一套符号与颜色。 */
   function renderGlassLegend() {
     var box = document.getElementById('glassLegend');
     if (!box) return;
-    var baseCats = { whisky: 1, gin: 1, rum: 1, vodka: 1, tequila: 1, brandy: 1, otherbase: 1 };
-    var items = [{ name: '基酒', color: CAT_STYLE.whisky }];
-    CATS.forEach(function (c) {
-      if (baseCats[c.id]) return;
-      items.push({ name: c.name, color: CAT_STYLE[c.id] || CAT_STYLE.mixer });
-    });
-    items.push({ name: '冰', color: '#cee5ec', ice: 1 });
-    box.innerHTML = items.map(function (it) {
-      return '<span class="lg-item"><i class="' + (it.ice ? 'lg-ice' : 'lg-dot') + '" style="background:'
-        + it.color + '"></i>' + esc(it.name) + '</span>';
-    }).join('');
+    box.innerHTML = CATS.map(function (cat) {
+      return '<span class="lg-item"><svg class="lg-mark" viewBox="0 0 12 12" aria-hidden="true">'
+        + drawCupMark(cat.id, 6, 6, 3) + '</svg>' + esc(cat.name) + '</span>';
+    }).join('') + '<span class="lg-item"><i class="lg-ice" aria-hidden="true"></i>冰</span>';
   }
 
   /* ---------------------------------------------------------
@@ -3604,7 +3601,7 @@
     }
     area = Math.abs(area / 2);
     var step = clamp(Math.sqrt(area / 210), 2.6, 4.4);
-    var dotR = step * 0.36;
+    var markSize = step * .26;
 
     /* 点阵：行归行、列归列，从下到上按比例一层一层填满整只杯子。
 
@@ -3613,7 +3610,7 @@
        代价是这张图不再显示"倒了多满"——只看组成比例，液面的数字在下面那行文字里。 */
     var fillTop = art.top + 2;
     var span = (art.bottom - 1) - fillTop;
-    var dots = '';
+    var marks = '';
     for (var y = art.bottom - 1; y >= fillTop; y -= step) {
       for (var x = 6; x <= 94; x += step) {
         if (!insidePoly(art.inner, x, y)) continue;
@@ -3623,12 +3620,15 @@
           if (t <= bands[bi].hi + 1e-9) { band = bands[bi]; break; }
         }
         if (!band) continue;
-        dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + dotR.toFixed(2)
-          + '" fill="' + (CAT_STYLE[band.g.cat] || CAT_STYLE.mixer) + '"/>';
+        marks += drawCupMark(band.g.cat, x, y, markSize);
       }
     }
 
-    var ice = !empty && a.hasIce && art.ice ? drawCupIce(art.ice[lv.id]) : '';
+    /* 冰的位置用留白表示，图案比例仍按全部材料计算。 */
+    var ice = !empty && a.hasIce && art.ice ? art.ice[lv.id].map(function (cube) {
+      return '<rect class="g-cube" x="-10.5" y="-10.5" width="21" height="21" rx="3" transform="translate('
+        + cube[0] + ' ' + cube[1] + ') rotate(' + cube[3] + ') scale(' + cube[2] + ')"/>';
+    }).join('') : '';
 
     var outline = '<path class="g-line" d="' + art.outer + '"/>' +
       (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
@@ -3638,12 +3638,14 @@
     var clipPath = polyPath(art.inner);
     var body = '<path class="g-body" d="' + art.outer + '"/>';
     function glassMarkup(clipId) {
-      var surface = '<linearGradient id="' + clipId + '-surface">' +
-        '<stop offset="0" stop-color="#d8bb8b"/><stop offset=".13" stop-color="#f6ead4"/>' +
-        '<stop offset=".55" stop-color="#f0e4ce"/><stop offset=".86" stop-color="#e6d0ae"/>' +
-        '<stop offset="1" stop-color="#f5e4c7"/></linearGradient>';
-      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath>' + surface + '</defs>' +
-        body + '<g clip-path="url(#' + clipId + ')">' + dots + ice + '</g>' + outline;
+      var iceId = clipId + '-ice';
+      var iceMask = ice ? '<g id="' + iceId + '">' + ice + '</g><mask id="' + iceId + '-mask" maskUnits="userSpaceOnUse"'
+        + ' x="0" y="0" width="100" height="150"><rect width="100" height="150" fill="white"/>'
+        + '<use href="#' + iceId + '" fill="black"/></mask>' : '';
+      var layers = ice ? '<g mask="url(#' + iceId + '-mask)">' + marks + '</g><use href="#' + iceId
+        + '" class="g-ice-outline"/>' : marks;
+      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath>' + iceMask + '</defs>' +
+        body + '<g clip-path="url(#' + clipId + ')">' + layers + '</g>' + outline;
     }
     var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
     var preview = document.getElementById('glassPreview');
