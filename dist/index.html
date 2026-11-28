@@ -473,24 +473,21 @@ main {
 .p-cup { order: 1; }
 .p-lib { order: 3; }
 
-/* 摘要占一行，按钮只靠左占一小块。粘住时用面板底色隔开经过的材料。 */
+/* 窄屏杯卡随材料库浮动，卡片之外保留列表的视线和点击区域。 */
 .minicup {
   position: sticky;
-  top: var(--lib-topbar, calc(57px + env(safe-area-inset-top, 0px)));
+  top: calc(var(--lib-topbar, 57px + env(safe-area-inset-top, 0px)) + 5px);
   z-index: 8;
-  padding-block: 6px;
-  margin-block-end: 4px;
-  background: var(--card);
+  width: fit-content; max-width: 100%; margin: 0 0 11px;
 }
 .minicup-preview {
-  display: flex; align-items: center; gap: 8px; min-height: 44px;
-  min-inline-size: min(220px, 100%); max-inline-size: 100%;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%;
   padding: 3px 12px 3px 4px; text-align: start;
   border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); box-shadow: 0 2px 7px rgba(34, 26, 17, .16);
+  background: var(--card); box-shadow: 0 3px 10px -7px var(--text);
 }
 .minicup-preview::after {
-  content: ''; width: 6px; height: 6px; flex: none; margin-inline-start: auto;
+  content: ''; width: 6px; height: 6px; flex: none; margin-inline-start: 4px;
   border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
 }
 .minicup-plate { flex: none; display: grid; place-items: center; width: 35px; height: 38px; border-radius: 6px; background: #2d2823; }
@@ -8439,8 +8436,9 @@ var Glassware = (function () {
       var rect = control.getBoundingClientRect();
       var top = topbar.getBoundingClientRect().bottom;
       var dock = preview.getBoundingClientRect();
-      var lowerEdge = dock.height && dock.top <= top + 1 ? dock.bottom : top;
-      if (rect.top < lowerEdge || rect.bottom > bottomBar.top) {
+      var covered = dock.height && rect.top < dock.bottom && rect.bottom > dock.top
+        && rect.left < dock.right && rect.right > dock.left;
+      if (covered || rect.top < top || rect.bottom > bottomBar.top) {
         control.scrollIntoView({ block: 'center' });
       }
     });

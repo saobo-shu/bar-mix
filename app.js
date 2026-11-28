@@ -1374,8 +1374,9 @@
       var rect = control.getBoundingClientRect();
       var top = topbar.getBoundingClientRect().bottom;
       var dock = preview.getBoundingClientRect();
-      var lowerEdge = dock.height && dock.top <= top + 1 ? dock.bottom : top;
-      if (rect.top < lowerEdge || rect.bottom > bottomBar.top) {
+      var covered = dock.height && rect.top < dock.bottom && rect.bottom > dock.top
+        && rect.left < dock.right && rect.right > dock.left;
+      if (covered || rect.top < top || rect.bottom > bottomBar.top) {
         control.scrollIntoView({ block: 'center' });
       }
     });
