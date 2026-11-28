@@ -57,7 +57,8 @@ const src = fs.readFileSync(path.join(dir, 'data.js'), 'utf8') + '\n' +
             fs.readFileSync(path.join(dir, 'iba-recipes.js'), 'utf8') + '\n' +
             fs.readFileSync(path.join(dir, 'photos.js'), 'utf8') + '\n' +
             fs.readFileSync(path.join(dir, 'qrcode.js'), 'utf8') + '\n' +
-            fs.readFileSync(path.join(dir, 'app.js'), 'utf8') + '\n' +
+            fs.readFileSync(path.join(dir, 'glassware.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(dir, 'app.js'), 'utf8') + '\n' +
             'global.__PRESETS = PRESETS; global.__I = INGREDIENTS; global.__PH = PH; global.__SCHEMES = SCORING_SCHEMES; global.__G = GLASSES; global.__PM = PRESET_METHOD;'
             + ' global.__TEMPS = TEMPS; global.__TD = TEMP_DEFAULT; global.__TF = TEMP; global.__TC = TEMP_CYCLE;'
             + ' global.__METHODS = METHODS; global.__REF = REF_RECIPES; global.__CATS = CATS;'
@@ -366,17 +367,22 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   const fullSvg = els.glassPreview.innerHTML;
   const materials = svg => svg.match(/<g class="g-materials">([\s\S]*?)<\/g>/)?.[1];
   const fullMaterials = materials(fullSvg);
-  const iceRow = [...fullSvg.matchAll(/class="g-cube" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"/g)]
-    .map(m => m.slice(1).map(Number));
+  // 从实际冰块路径取包围盒，既检查切角冰的对齐，也检查上方确实印有材料。
+  const iceRow = [...fullSvg.matchAll(/class="g-cube" d="([^"]+)"/g)].map(m => {
+    const vertices = [...m[1].matchAll(/([\d.]+),([\d.]+)/g)].map(v => v.slice(1).map(Number));
+    const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  });
   const syrupMarks = [...fullSvg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="(#[a-f0-9]+)"/g)]
     .filter(m => sugarColor && m[3] === sugarColor[1]);
   if (!fullMaterials || !/<g class="g-ice-outline">[\s\S]+?<\/g><g class="g-materials">/.test(fullSvg)
       || new Set(iceRow.map(cube => cube[1])).size < 2
-      || iceRow.some(a => !iceRow.some(b => b[1] === a[1] && Math.abs(a[0] + b[0] + b[2] - 100) < .1))
-      || !syrupMarks.some(m => iceRow.some(([x, y, size]) =>
-        Number(m[1]) > x && Number(m[1]) < x + size && Number(m[2]) > y && Number(m[2]) < y + size))
+      || iceRow.some(a => !iceRow.some(b => b[1] === a[1] && Math.abs(a[0] + b[2] - 100) < .1))
+      || !syrupMarks.some(m => iceRow.some(([left, top, right, bottom]) =>
+        Number(m[1]) > left && Number(m[1]) < right && Number(m[2]) > top && Number(m[2]) < bottom))
       || syrupMarks.some(m => !syrupMarks.some(n => n[2] === m[2] && Math.abs(Number(n[1]) + Number(m[1]) - 100) < .01)))
     bad('杯图', '冰块应成排画在连续且对称的材料纹样后面');
+  const colorsOf = marks => [...new Set(marks.match(/#[a-f0-9]{6}/g))].sort().join(',');
   const fullIce = B.analyze().iceMass;
   fire({ ice: 'half' });
   const halfCubes = cubes();
@@ -385,8 +391,8 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   const halfMaterials = materials(els.glassPreview.innerHTML);
   fire({ ice: 'none' });
   if (!(fullCubes > halfCubes && halfCubes > 0 && cubes() === 0 && fullIce > halfIce && halfShown
-      && els.glassSummary.innerHTML.includes('不加冰') && fullMaterials === halfMaterials
-      && fullMaterials === materials(els.glassPreview.innerHTML)))
+      && els.glassSummary.innerHTML.includes('不加冰') && colorsOf(fullMaterials) === colorsOf(halfMaterials)
+      && colorsOf(fullMaterials) === colorsOf(materials(els.glassPreview.innerHTML))))
     bad('杯图', '冰块和冰量文字应随冰量切换，材料的色点应保留');
   fire({ glass: 'flute' });
   const champagneSvg = els.glassPreview.innerHTML;
@@ -1215,6 +1221,36 @@ console.log('\n--- 分类标签 ---');
     if (!t) bad('分类', '六大基酒里的 ' + id + ' 没有独立标签');
   });
   B.state.cat = 'sour';
+})();
+
+/* 全部业务杯型走生产绘图入口，检查可组合的图层和实际液位。 */
+(function glassSeries() {
+  const walls = new Set();
+  for (const glass of global.__G) {
+    B.state.glass = glass.id;
+    B.state.method = 'shake';
+    B.state.iceLevel = 'none';
+    B.load([['bourbon', 20]]);
+    const svg = () => els.glassPreview.innerHTML;
+    const surface = () => Number(svg().match(/class="g-surface" d="M[\d.]+,([\d.]+)/)?.[1]);
+    const wall = () => svg().match(/class="g-body" d="([^"]+)"/)?.[1];
+    const low = surface();
+    walls.add(wall());
+    if (!wall() || svg().includes('class="g-bubbles"') || svg().includes('class="g-garnish"'))
+      bad('杯图', glass.name + ' 的纯酒图层有误');
+    B.load([['bourbon', 20], ['soda', 30], ['orange_peel', 1]]);
+    if (!(surface() < low) || !svg().includes('class="g-bubbles"') || !svg().includes('class="g-garnish"'))
+      bad('杯图', glass.name + ' 没有响应加料、气泡或装饰');
+    if (glass.id === 'coupe') {
+      B.state.method = 'stir';
+      B.load([['tanqueray',60],['dry_vermouth',10]]);
+      if (walls.has(wall()) || svg().includes('class="g-cube"')) bad('杯图','V 形与浅碗形未区分');
+      walls.add(wall());
+    }
+    B.load([]);
+    if (/class="g-(liquid|cube|bubbles|garnish)"/.test(svg())) bad('杯图',glass.name+' 空杯仍有内容');
+  }
+  if (walls.size !== global.__G.length+1) bad('杯图','有杯型意外共用了同一个轮廓');
 })();
 
 /* ---- 杯子预览图：颗粒数、颜色、注水比例 ---- */

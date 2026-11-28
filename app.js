@@ -46,129 +46,6 @@
      只缩放风味贡献，不影响体积、ABV、糖度/酸度（那些仍按实际 ml 算）。 */
   var DASH_WEIGHT = 0.33;
 
-  /* 每个杯型的画法：outer 是描边的外轮廓，inner 是内部区域的多边形
-     （既用来裁剪、也用来铺颗粒）。画布 100 × 150，杯子站在 y≈134 的地面上。 */
-  var GLASS_ART = {
-    icecup: {
-      outer: 'M17,20 L28,130 Q29,137 36,137 H64 Q71,137 72,130 L83,20',
-      rim: 'M17,20 L83,20',
-      inner: [[22, 27], [33, 132], [67, 132], [78, 27]],
-      top: 27, bottom: 132,
-      ice: { size: 13, columns: 2 }
-    },
-    highball: {
-      outer: 'M22,16 L26,132 Q26,140 34,140 H66 Q74,140 74,132 L78,16',
-      rim: 'M22,16 L78,16',
-      inner: [[27, 23], [31, 135], [69, 135], [73, 23]],
-      top: 23, bottom: 135,
-      ice: { size: 14, columns: 2 }
-    },
-    rocks: {
-      outer: 'M14,70 L19,130 Q20,141 30,141 H70 Q80,141 81,130 L86,70',
-      rim: 'M14,70 L86,70',
-      base: 'M21.5,133 Q24,135.5 31,135.5 H69 Q76,135.5 78.5,133',
-      inner: [[20, 77], [25, 135], [75, 135], [80, 77]],
-      top: 77, bottom: 135,
-      ice: { size: 17, columns: 2 }
-    },
-    coupe: {
-      outer: 'M16,34 Q16,72 50,72 Q84,72 84,34',
-      rim: 'M16,34 L84,34',
-      stem: 'M50,72 L50,128',
-      foot: 'M26,134 Q50,125 74,134',
-      inner: [[21, 39], [22, 48], [25, 56], [31, 62], [40, 67], [50, 68],
-              [60, 67], [69, 62], [75, 56], [78, 48], [79, 39]],
-      top: 39, bottom: 68
-    },
-    flute: {
-      outer: 'M33,18 C32,46 33,80 43,94 Q50,103 57,94 C67,80 68,46 67,18',
-      rim: 'M33,18 H67',
-      stem: 'M50,99 V130',
-      foot: 'M30,135 Q50,128 70,135',
-      inner: [[37, 24], [37, 53], [40, 76], [46, 91], [50, 94], [54, 91], [60, 76], [63, 53], [63, 24]],
-      top: 24, bottom: 94
-    },
-    hurricane: {
-      outer: 'M20,18 Q16,56 32,74 Q42,86 44,96 L56,96 Q58,86 68,74 Q84,56 80,18',
-      rim: 'M20,18 L80,18',
-      stem: 'M50,96 L50,128',
-      foot: 'M26,134 Q50,125 74,134',
-      inner: [[25, 24], [23, 34], [24, 44], [28, 53], [34, 61], [41, 68], [45, 76],
-              [46, 84], [46, 92], [54, 92], [54, 84], [55, 76], [59, 68], [66, 61],
-              [72, 53], [76, 44], [77, 34], [75, 24]],
-      top: 24, bottom: 92,
-      ice: { size: 10, columns: 2 }
-    },
-    shot: {
-      outer: 'M32,84 L37,140 L63,140 L68,84',
-      rim: 'M32,84 L68,84',
-      inner: [[36, 90], [40, 135], [60, 135], [64, 90]],
-      top: 90, bottom: 135
-    },
-    mug: {
-      outer: 'M20,30 L24,138 L76,138 L80,30',
-      rim: 'M20,30 L80,30',
-      handle: 'M80,54 Q98,62 98,82 Q98,102 80,110',
-      inner: [[25, 36], [29, 133], [71, 133], [75, 36]],
-      top: 36, bottom: 133
-    }
-  };
-
-  /* 色点和杯图纹样共用这一套配色，便于对照配料表。 */
-  var CAT_STYLE = {
-    whisky:  '#bd8d63',
-    gin:     '#b9ae79',
-    rum:     '#c28869',
-    vodka:   '#b6ad9f',
-    tequila: '#a1af81',
-    brandy:  '#ba826c',
-    otherbase: '#a59a8d',
-    liqueur: '#c18471',
-    wine:    '#b78393',
-    sour:    '#d3b66d',
-    sweet:   '#e3cda0',
-    juice:   '#d69a67',
-    mixer:   '#b1bcc0',
-    teacoffee: '#b79a76',
-    dairy:   '#d9cfc0',
-    bitter:  '#c47b75',
-    fresh:   '#99ae86',
-    garnish: '#a5b684'
-  };
-  var CUP_MARK = {
-    whisky: 'square', brandy: 'square', gin: 'dash', vodka: 'dash', rum: 'ring', tequila: 'diamond',
-    liqueur: 'square', wine: 'diamond', sour: 'slash', juice: 'slash', mixer: 'ring',
-    teacoffee: 'dash', dairy: 'ring', bitter: 'slash', fresh: 'dash', garnish: 'diamond'
-  };
-  function hashStr(s) {
-    var h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
-  /* 固定种子的随机数：同样的配方每次画出同样的图，不会闪来闪去 */
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      var t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  function polyPath(pts) {
-    return 'M' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' L') + ' Z';
-  }
-  function insidePoly(pts, x, y) {
-    var inside = false;
-    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
-      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
-    }
-    return inside;
-  }
-  /* 说明：以前每种材料用不同形状（圆/三角/方/菱形/六边形）来区分"是哪一瓶"。
-     现在改成《萨沙的调酒哲学》那套点阵画法——统一圆点、颜色分材料、层高分比例，
-     所以形状那套连同 shapeEl 一起删了。 */
   /* 含乳脂的：碰到柠檬/青柠会结块，而且要避开"补酸"这类建议 */
   var DAIRY_FAT = {
     milk: 1, cream: 1, coconut_milk: 1, baileys: 1, yogurt: 1,
@@ -1323,7 +1200,7 @@
       html += '<div class="cup-item' + open + '">' +
         '<div class="ci-ingredient">' +
           '<button type="button" class="ci-main" data-expand="' + id + '" aria-expanded="' + Boolean(state.open[id]) + '">' +
-            '<span class="ci-dot" aria-hidden="true" style="--ingredient-color:' + (CAT_STYLE[g.cat] || CAT_STYLE.mixer) + '"></span>' +
+            '<span class="ci-dot" aria-hidden="true" style="--ingredient-color:' + (Glassware.palette[g.cat] || Glassware.palette.mixer) + '"></span>' +
             '<span class="ci-name">' + esc(g.name) + '</span>' +
             '<span class="ci-fold" aria-hidden="true">' + (state.open[id] ? '−' : '+') + '</span>' +
           '</button><div class="ci-meta">' +
@@ -1424,24 +1301,6 @@
     var svg = document.getElementById('radar');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     svg.innerHTML = '<title>风味雷达图</title>' + out;
-  }
-
-  function drawCupMark(cat, x, y, size, variant) {
-    var color = CAT_STYLE[cat] || CAT_STYLE.mixer;
-    var mark = variant || CUP_MARK[cat];
-    var left = (x - size).toFixed(1), right = (x + size).toFixed(1);
-    var top = (y - size).toFixed(1), bottom = (y + size).toFixed(1);
-    var cx = x.toFixed(1), cy = y.toFixed(1);
-    var stroke = ' stroke="' + color + '" stroke-width="' + Math.max(.55, size * .5).toFixed(2) + '"';
-    if (mark === 'square')
-      return '<rect x="' + left + '" y="' + top + '" width="' + (2 * size).toFixed(2) + '" height="' + (2 * size).toFixed(2) + '" fill="' + color + '"/>';
-    if (mark === 'diamond')
-      return '<path d="M' + cx + ',' + top + ' L' + right + ',' + cy + ' ' + cx + ',' + bottom + ' ' + left + ',' + cy + ' Z" fill="' + color + '"/>';
-    if (mark === 'dash' || mark === 'slash')
-      return '<path d="M' + left + ',' + (mark === 'slash' ? bottom : cy) + ' L' + right + ',' + (mark === 'slash' ? top : cy)
-        + '" fill="none" stroke-linecap="round"' + stroke + '/>';
-    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + size.toFixed(2)
-      + (mark === 'ring' ? '" fill="none"' + stroke : '" fill="' + color + '"') + '/>';
   }
 
   function bar(label, val, cap) {
@@ -2454,7 +2313,7 @@
     if (!box) return;
     box.innerHTML = CATS.map(function (cat) {
       return '<span class="lg-item"><svg class="lg-mark" viewBox="0 0 12 12" aria-hidden="true">'
-        + drawCupMark(cat.id, 6, 6, 3) + '</svg>' + esc(cat.name) + '</span>';
+        + Glassware.mark(cat.id, 6, 6, 3) + '</svg>' + esc(cat.name) + '</span>';
     }).join('') + '<span class="lg-item"><i class="lg-ice" aria-hidden="true"></i>冰</span>';
   }
 
@@ -3567,71 +3426,6 @@
     }).join('') + (g.ice === 'inglass' ? '' : '<span class="hint">　这只杯子一般不放冰</span>');
   }
 
-  function fitsGlassBox(inner, left, top, right, bottom) {
-    return insidePoly(inner, left, top) && insidePoly(inner, right, top)
-      && insidePoly(inner, left, bottom) && insidePoly(inner, right, bottom);
-  }
-
-  function drawCupRow(art, cat, y, size, step, stagger, variant) {
-    var marks = '';
-    for (var column = 0; ; column++) {
-      var offset = Math.round((column + stagger) * step * 10) / 10;
-      var edge = offset + size + .35;
-      if (!fitsGlassBox(art.inner, 50 - edge, y - size, 50 + edge, y + size)) break;
-      marks += drawCupMark(cat, 50 - offset, y, size, variant);
-      if (offset) marks += drawCupMark(cat, 50 + offset, y, size, variant);
-    }
-    return marks;
-  }
-
-  function drawRocksBands(art, bands, bottom, span, step) {
-    return bands.map(function (band) {
-      var thickness = (band.hi - band.lo) * span;
-      // 符号在各自的配料层内均匀排开。过薄的一层让出一条空隙，避免挤进相邻纹样。
-      if (thickness < 1.3) return '';
-      var cat = band.g.cat;
-      var square = CUP_MARK[cat] === 'square';
-      var variant = cat === 'fresh' ? 'ring' : CUP_MARK[cat];
-      var gap = Math.min(1.45, thickness * .28);
-      var rows = Math.max(1, Math.round((thickness - gap) / (step * (square ? .82 : .92))));
-      var spacing = (thickness - gap) / rows;
-      var size = Math.min(spacing * .32, step * (square ? .23 : .27));
-      var marks = '';
-      for (var row = 0; row < rows; row++) {
-        var lift = band.lo * span + gap / 2 + (row + .5) * spacing;
-        var columns = step * (.91 + .41 * lift / span);
-        marks += drawCupRow(art, cat, bottom - lift, size, columns, square && row % 2 ? .5 : 0, variant);
-      }
-      return marks;
-    }).join('');
-  }
-
-  function drawGlassIce(art, level) {
-    var size = art.ice.size, gap = 5;
-    var rows = [];
-    var height = art.bottom - art.top - 4;
-    var rowCount = Math.floor((height + gap) / (size + gap));
-    var firstY = (art.top + art.bottom - rowCount * (size + gap) + gap) / 2;
-    for (var row = 0; row < rowCount; row++) {
-      var y = firstY + row * (size + gap);
-      // 收窄的杯身可以少一列，保留的方块仍在同一条水平线上。
-      var count = art.ice.columns;
-      var left;
-      for (; count > 0; count--) {
-        left = (100 - count * (size + gap) + gap) / 2;
-        if (fitsGlassBox(art.inner, left - .5, y - .5, 100 - left + .5, y + size + .5)) break;
-      }
-      if (count === 0) continue;
-      var ice = '';
-      for (var i = 0; i < count; i++) {
-        ice += '<rect class="g-cube" x="' + (left + i * (size + gap)).toFixed(1)
-          + '" y="' + y.toFixed(1) + '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) + '" rx="1.8"/>';
-      }
-      rows.push(ice);
-    }
-    return (level === 'half' ? rows.slice(-Math.max(1, Math.floor(rows.length / 2))) : rows).join('');
-  }
-
   function renderGlass() {
     var empty = state.cup.size === 0;
     var slot = document.getElementById(empty ? 'emptyGlassSlot' : 'filledGlassSlot');
@@ -3639,76 +3433,26 @@
     if (plate.parentNode !== slot) slot.appendChild(plate);
     document.getElementById('cupStage').hidden = empty;
     var g = glassOf(state.glass);
-    var art = GLASS_ART[g.id] || GLASS_ART.icecup;
     var a = analyze();
     var lv = iceNow(g);
-    var ice = !empty && a.hasIce && art.ice ? drawGlassIce(art, lv.id) : '';
-
-    /* 这杯是什么组成的：每样材料占的高度比例（从下往上，先倒的在下面） */
     var items = [];
     state.cup.forEach(function (amt, id) {
-      var gg = BY_ID[id];
-      if (!gg || id === 'ice') return;
-      var ml = amt * (gg.mlu || 0);
-      /* 苦精、柠檬皮这类体积接近 0 的也要看得见，给一个下限 */
-      items.push({ g: gg, w: Math.max(ml, a.liquid * 0.012, 1) });
+      var ingredient = BY_ID[id];
+      if (ingredient && id !== 'ice' && amt > 0)
+        items.push({ id: id, cat: ingredient.cat, ml: amt * ingredient.mlu });
     });
-    var totalW = items.reduce(function (s, it) { return s + it.w; }, 0);
-    var acc = 0;
-    var bands = items.map(function (it) {
-      var lo = acc / totalW;
-      acc += it.w;
-      return { g: it.g, lo: lo, hi: acc / totalW };
-    });
-
-    /* 点阵间距按杯子大小自动算：小杯子（马天尼杯）用更细的间距 */
-    var area = 0;
-    for (var pi = 0, pj = art.inner.length - 1; pi < art.inner.length; pj = pi++) {
-      area += art.inner[pj][0] * art.inner[pi][1] - art.inner[pi][0] * art.inner[pj][1];
-    }
-    area = Math.abs(area / 2);
-    var step = clamp(Math.sqrt(area / 210), 2.6, 4.4);
-    var markSize = step * .26;
-
-    /* 纹样以杯身中轴对称铺开，占满杯内区域。冰量不影响配料层高。 */
-    var fillBottom = art.bottom - 2;
-    var fillTop = art.top + 2;
-    var span = fillBottom - fillTop;
-    var rowCount = Math.max(1, Math.floor(span / step));
-    var marks = '';
-    if (art === GLASS_ART.rocks) {
-      marks = drawRocksBands(art, bands, fillBottom, span, step);
-    }
-    if (!marks) {
-      for (var row = 0; bands.length && row < rowCount; row++) {
-        var t = (row + .5) / rowCount;
-        var y = fillBottom - t * span;
-        var band = bands.find(function (b) { return t <= b.hi + 1e-9; }) || bands[bands.length - 1];
-        marks += drawCupRow(art, band.g.cat, y, markSize, step, 0);
-      }
-    }
-
-    var outline = '<path class="g-line" d="' + art.outer + '"/>' +
-      (art.rim ? '<path class="g-line" d="' + art.rim + '"/>' : '') +
-      (art.base ? '<path class="g-line g-base" d="' + art.base + '"/>' : '') +
-      (art.stem ? '<path class="g-line" d="' + art.stem + '"/>' : '') +
-      (art.foot ? '<path class="g-line" d="' + art.foot + '"/>' : '') +
-      (art.handle ? '<path class="g-line" d="' + art.handle + '"/>' : '');
-    var clipPath = polyPath(art.inner);
-    var body = '<path class="g-body" d="' + art.outer + '"/>';
-    function glassMarkup(clipId) {
-      var layers = (ice ? '<g class="g-ice-outline">' + ice + '</g>' : '') + '<g class="g-materials">' + marks + '</g>';
-      return '<defs><clipPath id="' + clipId + '"><path d="' + clipPath + '"/></clipPath></defs>' +
-        body + '<g clip-path="url(#' + clipId + ')">' + layers + '</g>' + outline;
-    }
-    var shortGlass = art === GLASS_ART.rocks || art === GLASS_ART.shot;
+    var contents = {
+      id: g.id, method: state.method, items: items,
+      fill: a.finalVol / (a.hasIce ? liquidMaxFor(g) : g.cap),
+      ice: a.hasIce ? lv.id : 'none', fizz: a.hasFizzIng
+    };
+    var shortGlass = g.id === 'rocks' || g.id === 'shot';
     var preview = document.getElementById('glassPreview');
-    // 矮杯只调整取景，把轮廓和颗粒放在画面中间。
     preview.setAttribute('viewBox', !empty && shortGlass ? '0 54 100 100' : '0 0 100 150');
-    preview.innerHTML = glassMarkup('gclip');
+    preview.innerHTML = Glassware.render(contents, 'gclip');
     var miniature = document.getElementById('miniGlass');
-    miniature.setAttribute('viewBox', shortGlass ? '0 64 100 86' : '0 0 100 150');
-    miniature.innerHTML = empty ? '' : glassMarkup('mini-gclip');
+    miniature.setAttribute('viewBox', shortGlass ? '0 54 100 100' : '0 0 100 150');
+    miniature.innerHTML = empty ? '' : Glassware.render(contents, 'mini-gclip');
 
     /* 上限要按"这只杯子现在的冰量"算：不加冰能倒的比满冰多得多。
        以前这里用的是 g.liquidMax（满冰的固定值），跟上面那行显示的上限对不上。 */

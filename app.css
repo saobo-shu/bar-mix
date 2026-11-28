@@ -620,11 +620,29 @@ details.panel:not([open]) { padding-bottom: 13px; }
   box-shadow: var(--plate-shadow);
 }
 .glasssvg { width: 100%; height: auto; display: block; }
-.g-body { fill: none; }
-.g-line { fill: none; stroke: #dfcdb3; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
-.g-base { stroke-opacity: .52; }
-.g-ice-outline { fill: rgba(220, 211, 197, .17); stroke: #e4d6c0; stroke-opacity: .82; stroke-width: 1.1; }
-#miniGlass .g-line { stroke-width: 2.1; }
+:root {
+  --glass-ivory: #e9dcc5;
+  --glass-champagne: #d6bc96;
+  --glass-amber: #c99b63;
+  --glass-copper: #bc886b;
+  --glass-ink: #322920;
+}
+.g-body { fill: rgba(232, 220, 200, .035); }
+.g-line, .g-ice-outline, .g-surface, .g-bubbles, .g-garnish {
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.g-line { fill: none; stroke: var(--glass-ivory); stroke-width: 1.25; }
+.g-base { stroke: var(--glass-champagne); stroke-width: .85; }
+.g-liquid { opacity: .16; }
+.g-stratum { opacity: .5; }
+.g-ice-outline { fill: rgba(228, 219, 200, .12); stroke: var(--glass-champagne); stroke-width: 1; }
+.g-facet { fill: none; opacity: .68; stroke-width: .75; }
+.g-surface { fill: none; stroke: var(--glass-amber); stroke-width: .95; }
+.g-bubbles { fill: var(--glass-ink); stroke: var(--glass-champagne); stroke-width: .7; }
+.g-garnish { fill: var(--glass-ink); stroke: var(--glass-copper); stroke-width: 1.25; }
+#miniGlass .g-line, .glass-mini .g-line { stroke-width: 2.35; }
+:is(#miniGlass, .glass-mini) .g-ice-outline { stroke-width: 1.6; }
+:is(#miniGlass, .glass-mini) .g-facet { display: none; }
 .glassnote { margin: 0; line-height: 1.65; }
 
 /* ---------------- 这杯酒最后的构成：酒液 / 做法加水 / 冰化水 ---------------- */

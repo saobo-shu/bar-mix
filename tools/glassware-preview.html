@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>调酒台 · 杯具图谱</title>
+<link rel="stylesheet" href="../app.css">
+<style>
+  body { background: #29231f; color: #eddfc9; margin: 0; }
+  main { max-width: 920px; margin: auto; padding: 28px 30px 20px; }
+  header { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 28px; font-weight: 550; letter-spacing: .09em; margin: 0 0 4px; color: inherit; }
+  p { margin: 0; color: #c5b49b; font-size: 13px; }
+  select { color-scheme: dark; background: #322920; color: #e9dcc5; border: 1px solid #675746; padding: 7px 10px; border-radius: 4px; }
+  section { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid #5e5042; border-left: 1px solid #5e5042; }
+  figure { margin: 0; background: #322920; border-right: 1px solid #5e5042; border-bottom: 1px solid #5e5042; padding: 10px 18px 13px; }
+  figure > svg { display: block; width: 114px; height: 171px; margin: 0 auto; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; }
+  strong, small { display: block; }
+  strong { font-weight: 550; font-size: 15px; }
+  small { color: #c5b49b; font-size: 12px; margin-top: 2px; }
+  .glass-mini { width: 33px; height: 36px; }
+  @media (max-width: 640px) { main { padding: 15px 10px; } section { grid-template-columns: repeat(2,minmax(0,1fr)); } figure { padding: 8px; } }
+</style>
+<main>
+  <header>
+    <div><h1>杯具图谱</h1><p>8 种杯型 · 9 款轮廓 · 同比例对照</p></div>
+    <select aria-label="对照状态" id="mode">
+      <option value="filled">配料纹样 · 七分满</option>
+      <option value="low">配料纹样 · 三分满</option>
+      <option value="empty">空杯轮廓</option>
+    </select>
+  </header>
+  <section id="plates" aria-label="杯型对照"></section>
+</main>
+<script src="../data.js"></script>
+<script src="../glassware.js"></script>
+<script>
+  const examples = [
+    ['icecup','威士忌可乐'], ['highball','威士忌高球'], ['rocks','古典'],
+    ['coupe','干马天尼','马天尼杯'], ['coupe','黛绮莉','酸酒杯'], ['flute','含羞草'],
+    ['hurricane','椰林飘香'], ['shot','B-52'], ['mug','爱尔兰咖啡']
+  ];
+  const referenceItems = {
+    '含羞草': [['sparkling_wine',75],['orange_juice',75]],
+    'B-52': [['kahlua',15],['baileys',15],['grand_marnier',15]]
+  };
+  function display() {
+    const mode = document.getElementById('mode').value;
+    document.getElementById('plates').innerHTML = examples.map(([id,recipe,label],index)=>{
+      const glass = GLASSES.find(g=>g.id===id);
+      const preset = PRESETS.find(p=>p.name===recipe);
+      const items = (preset ? preset.items : referenceItems[recipe]).map(([id,amount])=>{
+        const g = INGREDIENTS.find(it=>it.id===id);
+        return {id,cat:g.cat,ml:amount*g.mlu,fizz:g.f.fizz};
+      });
+      const data = {id,method:PRESET_METHOD[recipe], items:mode==='empty' ? [] : items,
+        ice:glass.ice==='inglass' ? 'full' : 'none', fill:mode==='low' ? .3 : .7,
+        fizz:items.some(it=>it.fizz>=5)};
+      const name = label || glass.name;
+      const svg = (mini)=>{
+        const frame = mini && ['rocks','shot'].includes(id) ? '0 54 100 100' : '0 0 100 150';
+        return '<svg role="img" aria-label="'+name+'" viewBox="'+frame+'" class="'+(mini?'glass-mini':'glass-plate')+'">'
+          +Glassware.render(data,'plate-'+index+(mini?'-small':''))+'</svg>';
+      };
+      return '<figure>'+svg(false)+'<figcaption><div><strong>'+name+'</strong><small>'+recipe
+        +'</small></div>'+svg(true)+'</figcaption></figure>';
+    }).join('');
+  }
+  document.getElementById('mode').addEventListener('change',display);
+  display();
+</script>
+</html>

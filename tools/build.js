@@ -18,7 +18,7 @@ const refJs = read('ref-recipes.js');
 const ibaJs = read('iba-recipes.js');    /* IBA 官方配方，tools/fetch-iba.js 生成 */
 const photosJs = read('photos.js');      /* 酒单 AI 示意图路径，assets/.../manifest.json 生成 */
 const qrJs = read('qrcode.js');          /* 二维码生成（MIT，见文件头的版权声明） */
-const appJs = read('app.js');
+const appJs = read('glassware.js') + '\n' + read('app.js');
 
 /* 内联的 JS 里如果出现 </script> 会把标签提前闭合，必须拆开 */
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
@@ -38,7 +38,7 @@ html = html.replace(/<script src="ref-recipes\.js"><\/script>\s*/, '');
 html = html.replace(/<script src="iba-recipes\.js"><\/script>\s*/, '');
 html = html.replace(/<script src="photos\.js"><\/script>\s*/, '');
 html = html.replace(/<script src="qrcode\.js"><\/script>\s*/, '');
-html = html.replace(/<script src="app\.js"><\/script>\s*/, '');
+html = html.replace(/<script src="(?:glassware|app)\.js"><\/script>\s*/g, '');
 
 /* 分享用的 meta + 图标 */
 /* 注意：替换文本一定要用函数返回。字符串替换里 $&、$'、$`、$$ 是特殊记号——
@@ -80,7 +80,7 @@ fs.mkdirSync(photoDst, { recursive: true });
 
 /* 自检：产物里不该再有任何本地文件引用 */
 const leftovers = [];
-['app.css', 'app.js', 'data.js', 'ref-recipes.js', 'photos.js', 'qrcode.js'].forEach(f => {
+['app.css', 'glassware.js', 'app.js', 'data.js', 'ref-recipes.js', 'photos.js', 'qrcode.js'].forEach(f => {
   if (html.includes('"' + f + '"') || html.includes("'" + f + "'")) leftovers.push(f);
 });
 const scripts = (html.match(/<script/g) || []).length;
