@@ -1343,6 +1343,34 @@
     });
   }
 
+  function watchLibrarySpace() {
+    var topbar = document.querySelector('.topbar');
+    var tabbar = document.querySelector('.tabbar');
+    if (!topbar || !tabbar || typeof ResizeObserver !== 'function') return;
+    var viewport = window.visualViewport;
+    var style = document.body.style;
+    function update() {
+      style.setProperty('--lib-topbar', Math.ceil(topbar.getBoundingClientRect().height) + 'px');
+      style.setProperty('--lib-tabbar', Math.ceil(tabbar.getBoundingClientRect().height) + 'px');
+      if (viewport && viewport.scale === 1) {
+        style.setProperty('--lib-viewport', Math.floor(viewport.height) + 'px');
+        style.setProperty('--lib-keyboard-offset', Math.max(0, Math.round(
+          document.documentElement.clientHeight - viewport.height - viewport.offsetTop)) + 'px');
+      } else {
+        style.removeProperty('--lib-viewport');
+        style.removeProperty('--lib-keyboard-offset');
+      }
+    }
+    var observer = new ResizeObserver(update);
+    observer.observe(topbar);
+    observer.observe(tabbar);
+    if (viewport) {
+      viewport.addEventListener('resize', update);
+      viewport.addEventListener('scroll', update);
+    }
+    update();
+  }
+
   function watchPantryEntrance() {
     if (typeof IntersectionObserver !== 'function') return;
     var page = document.getElementById('page-bar');
@@ -3452,7 +3480,7 @@
     preview.innerHTML = Glassware.render(contents, 'gclip');
     var miniature = document.getElementById('miniGlass');
     miniature.setAttribute('viewBox', shortGlass ? '0 54 100 100' : '0 0 100 150');
-    miniature.innerHTML = empty ? '' : Glassware.render(contents, 'mini-gclip');
+    miniature.innerHTML = empty ? '' : Glassware.render(contents, 'mini-gclip', true);
 
     /* 上限要按"这只杯子现在的冰量"算：不加冰能倒的比满冰多得多。
        以前这里用的是 g.liquidMax（满冰的固定值），跟上面那行显示的上限对不上。 */
@@ -4600,6 +4628,7 @@
   }, true);
   renderAll();
   watchResultFit();
+  watchLibrarySpace();
   watchPantryEntrance();
 
   /* 带 ?r=配方码 或 #r=配方码 打开，就直接把这杯装好（分享卡上的二维码扫出来就是它）。

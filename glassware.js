@@ -43,8 +43,7 @@ var Glassware = (function () {
     },
     shot: {
       profile: [[87,19,-.15],[121,14,-.12],[135,12,-.3]],
-      detail: 'M36,122 Q50,125 64,122', bottom: 121, pitch: 5.4, rhythm: 'weave', bend: .7,
-      showStrata: true
+      detail: 'M36,122 Q50,125 64,122', bottom: 121, pitch: 5.4, rhythm: 'weave', bend: .7
     },
     mug: {
       profile: [[56,30,0],[113,30,0],[127,26,-.65],[133,18,-1.7]],
@@ -60,7 +59,7 @@ var Glassware = (function () {
   };
   const symbols = {
     whisky:'lozenge', brandy:'lozenge', gin:'dash', vodka:'dash', rum:'ring', tequila:'diamond',
-    liqueur:'lozenge', wine:'diamond', sour:'slash', juice:'slash', mixer:'ring', teacoffee:'dash',
+    liqueur:'lozenge', wine:'diamond', sour:'slash', juice:'chevron', mixer:'bar', teacoffee:'dash',
     dairy:'ring', bitter:'slash', fresh:'ring', garnish:'diamond'
   };
   const n = v => Number(v.toFixed(2));
@@ -77,6 +76,12 @@ var Glassware = (function () {
       return '<path fill="' + color + '" d="M' + pt(x-w,y) + ' l' + pt(w,-r*.83)
         + ' ' + pt(w,r*.83) + ' ' + pt(-w,r*.83) + ' Z"/>';
     }
+    if (symbol === 'bar')
+      return '<rect x="'+n(x-r*.52)+'" y="'+n(y-r)+'" width="'+n(r*1.04)
+        +'" height="'+n(r*2)+'" rx="'+n(r*.4)+'" fill="'+color+'"/>';
+    if (symbol === 'chevron')
+      return '<path d="M'+pt(x-r,y-r*.35)+' L'+pt(x,y+r*.45)+' '+pt(x+r,y-r*.35)
+        +'" fill="none" stroke="'+color+'" stroke-linecap="round" stroke-linejoin="round"/>';
     const tilt = symbol === 'slash' ? r*.95 : 0;
     return '<path fill="none" stroke="' + color + '" stroke-width="1.05" stroke-linecap="round" d="M'
       + pt(x-r*1.3,y+tilt) + ' L' + pt(x+r*1.3,y-tilt) + '"/>';
@@ -121,20 +126,27 @@ var Glassware = (function () {
     return shape.bottom-volumes.length+1;
   }
 
-  function materialRows(shape,items,top) {
+  function materialRows(shape,items,top,compact) {
     const total = items.reduce((s,it)=>s+it.ml,0);
     const span = shape.bottom-top;
+    const accents = compact ? items.slice().sort((a,b)=>b.ml-a.ml).slice(0,2) : items;
     let sum=0, marks='';
     for (const it of items) {
       const band=span*it.ml/total, base=shape.bottom-span*sum/total;
       sum+=it.ml;
-      if (band < 1.25) continue;
-      const step=shape.pitch, count=Math.max(1,Math.round(band/(step*.89)));
+      if (band < (compact ? 5 : 1.9) || !accents.includes(it)) continue;
+      const step=shape.pitch*1.32, count=compact ? 1 : Math.max(1,Math.round(band/step));
       const gap=band/count;
       for (let row=0;row<count;row++) {
         const y=base-(row+.5)*gap;
         const width=halfWidth(shape.profile,y)-3;
-        const radius=Math.min(1.48,step*.225,gap*.28);
+        const radius=Math.min(compact ? 2.65 : 1.7,gap*.26);
+        if (compact) {
+          if (width > radius*4) {
+            marks+=mark(it.cat,50-width*.8,y,radius)+mark(it.cat,50+width*.8,y,radius);
+          } else if (width>radius) marks+=mark(it.cat,50,y,radius);
+          continue;
+        }
         let dx=step;
         if (shape.rhythm==='fan') dx=step*(.66+.65*width/43);
         if (shape.rhythm==='basket') dx*=row%3===0 ? 1.33 : 1;
@@ -149,20 +161,22 @@ var Glassware = (function () {
     }
     return marks;
   }
-  function iceLayer(shape,level) {
-    if (!shape.ice || level==='none') return '';
+  function iceBlocks(shape,level) {
+    if (!shape.ice || level==='none') return [];
     // 半杯冰保留下半组，切角各异的冰块仍按水平行排齐。
     const halfStart = Math.ceil(shape.ice.length/2);
     // 保留完整一排，不把最后一对冰块从中间截开。
     const cutoff = shape.ice[Math.min(halfStart,shape.ice.length-1)][1];
     const blocks=level==='half' ? shape.ice.filter(block=>block[1]>=cutoff) : shape.ice;
-    return '<g class="g-ice-outline">' + blocks.map(([cx,cy,w,h],i)=>{
+    return blocks.map(([cx,cy,w,h],i)=>{
       const left=cx-w/2, top=cy-h/2, bevel=i%2 ? .24 : .15;
       const vertex=(x,y)=>pt(left+x*w,top+y*h);
-      return '<path class="g-cube" d="M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
-        +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z"/>'
-        +'<path class="g-facet" d="M'+vertex(.13,.02)+' L'+vertex(.19,.19)+' '+vertex(.075,.63)+'"/>';
-    }).join('')+'</g>';
+      return {
+        edge:'M'+vertex(.13,.02)+' L'+vertex(.83,0)+' '+vertex(1,bevel)
+          +' '+vertex(.94,.85)+' '+vertex(.77,1)+' '+vertex(.1,.95)+' '+vertex(0,.76)+' '+vertex(.025,.16)+' Z',
+        facet:'M'+vertex(.19,.19)+' L'+vertex(.105,.59)
+      };
+    });
   }
   const details = {
     lemon_peel:'M-7,2 Q-3,-8 5,-8 Q3,-1 -5,4 Z M-3,0 L2,-5',
@@ -189,16 +203,17 @@ var Glassware = (function () {
     const width=Math.min(halfWidth(shape.profile,y)-2,ingredients.length*3.5);
     return ingredients.map((it,i)=>mark(it.cat,50-width+width*(2*i+1)/ingredients.length,y,1.55)).join('');
   }
-  function bubbles(shape,top) {
+  function bubbles(shape,top,compact) {
     const depth=shape.bottom-top;
     if (depth<8) return '';
     let dots='';
     for (const side of [-1,1]) {
-      const rows=Math.min(7,Math.max(2,Math.floor(depth/9)));
+      const rows=compact ? 2 : Math.min(5,Math.max(2,Math.floor(depth/12)));
       for (let i=0;i<rows;i++) {
         const y=top+(i+(side<0?.3:.65))*depth/rows;
-        const x=50+side*(halfWidth(shape.profile,y)-2.8);
-        dots+='<circle cx="'+n(x)+'" cy="'+n(y)+'" r="'+n(1.18-i/rows*.76)+'"/>';
+        const x=50+side*(halfWidth(shape.profile,y)-3.2);
+        const radius=(compact ? 2.35 : 1.7)-i/rows*.75;
+        dots+='<circle cx="'+n(x)+'" cy="'+n(y)+'" r="'+n(radius)+'"/>';
       }
     }
     return '<g class="g-bubbles">'+dots+'</g>';
@@ -221,7 +236,9 @@ var Glassware = (function () {
     coffee_hot:'#90644e', cold_brew:'#90644e', sparkling_wine:'#ddcb93', coke:'#976b52'
   };
   function ink(it) { return liquidInks[it.id] || palette[it.cat] || palette.mixer; }
-  function drawLiquid(shape,liquids,top,line) {
+  const b52 = ['kahlua','baileys','grand_marnier'];
+
+  function drawLiquid(shape,liquids,top,line,layered) {
     if (!liquids.length) return '';
     const total = liquids.reduce((sum,it)=>sum+it.ml,0);
     const rgb = [0,0,0];
@@ -233,7 +250,7 @@ var Glassware = (function () {
     }
     const volume = line+' H100 V'+shape.bottom+' H0 V'+n(top)+' Z';
     const wash = '<path class="g-liquid" fill="rgb('+rgb.map(Math.round).join(',')+')" d="'+volume+'"/>';
-    if (!shape.showStrata || liquids.length<2) return wash;
+    if (!layered) return wash;
     let y=shape.bottom;
     return wash+liquids.map(it=>{
       const floor=y;
@@ -243,18 +260,32 @@ var Glassware = (function () {
         +n(floor+1.2)+' 0,'+n(floor)+' Z"/>';
     }).join('');
   }
-  function render({id,method,items,fill,ice,fizz},clipId) {
+  function render({id,method,items,fill,ice,fizz},clipId,compact=false) {
     const shape=shapes[id==='coupe' && method==='stir' ? 'martini' : id];
     const liquids=items.filter(it=>it.ml>0);
     const top=surfaceY(shape,fill);
     const w=halfWidth(shape.profile,top);
     const line='M'+pt(50-w,top)+' Q50,'+n(top+shape.bend*1.8)+' '+pt(50+w,top);
-    const liquid=drawLiquid(shape,liquids,top,line);
-    // 酒液的底色、冰、配料、气泡、液面依次套印。杯脚与杯柄不进入裁剪区。
-    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath></defs>'
+    const layered=id==='shot' && method==='build' && items.length===b52.length
+      && b52.every((id,i)=>liquids[i]?.id===id);
+    const liquid=drawLiquid(shape,liquids,top,line,layered);
+    const blocks=items.length ? iceBlocks(shape,ice) : [];
+    const cubes=blocks.length ? '<g class="g-ice-outline">'+blocks.map(block=>
+      '<path class="g-cube" d="'+block.edge+'"/>'
+      +(compact ? '' : '<path class="g-facet" d="'+block.facet+'"/>')).join('')+'</g>' : '';
+    // 纹样和气泡在冰块周围留白，液面与酒液仍然从透明冰块后面经过。
+    const maskId=clipId+'-ice';
+    const mask=blocks.length ? '<mask id="'+maskId+'" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="150">'
+      +'<rect width="100" height="150" fill="white"/>'+blocks.map(block=>
+        '<path d="'+block.edge+'" fill="black" stroke="black" stroke-width="'+(compact ? 4 : 2.8)+'" stroke-linejoin="round"/>'
+      ).join('')+'</mask>' : '';
+    const marks=layered ? '' : materialRows(shape,liquids,top,compact);
+    return '<defs><clipPath id="'+clipId+'"><path d="'+shape.wall+'"/></clipPath>'+mask+'</defs>'
       +'<path class="g-body" d="'+shape.wall+'"/><g clip-path="url(#'+clipId+')">'+liquid
-      +(items.length ? iceLayer(shape,ice) : '')+'<g class="g-materials">'+materialRows(shape,liquids,top)+solids(shape,items,top)+'</g>'
-      +(fizz && liquid ? bubbles(shape,top) : '')+(liquid ? '<path class="g-surface" d="'+line+'"/>' : '')
+      +cubes+'<g'+(mask ? ' mask="url(#'+maskId+')"' : '')+'><g class="g-materials">'
+      +marks+(compact ? '' : solids(shape,items,top))+'</g>'
+      +(fizz && liquid ? bubbles(shape,top,compact) : '')+'</g>'
+      +(liquid ? '<path class="g-surface" d="'+line+'"/>' : '')
       +'</g>'+outline(shape)+garnish(shape,items);
   }
   return {render,mark,palette};

@@ -53,14 +53,14 @@
         const g = INGREDIENTS.find(it=>it.id===id);
         return {id,cat:g.cat,ml:amount*g.mlu,fizz:g.f.fizz};
       });
-      const data = {id,method:PRESET_METHOD[recipe], items:mode==='empty' ? [] : items,
+      const data = {id,method:PRESET_METHOD[recipe] || 'build', items:mode==='empty' ? [] : items,
         ice:glass.ice==='inglass' ? 'full' : 'none', fill:mode==='low' ? .3 : .7,
         fizz:items.some(it=>it.fizz>=5)};
       const name = label || glass.name;
       const svg = (mini)=>{
         const frame = mini && ['rocks','shot'].includes(id) ? '0 54 100 100' : '0 0 100 150';
         return '<svg role="img" aria-label="'+name+'" viewBox="'+frame+'" class="'+(mini?'glass-mini':'glass-plate')+'">'
-          +Glassware.render(data,'plate-'+index+(mini?'-small':''))+'</svg>';
+          +Glassware.render(data,'plate-'+index+(mini?'-small':''),mini)+'</svg>';
       };
       return '<figure>'+svg(false)+'<figcaption><div><strong>'+name+'</strong><small>'+recipe
         +'</small></div>'+svg(true)+'</figcaption></figure>';
