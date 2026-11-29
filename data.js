@@ -354,7 +354,7 @@ var INGREDIENTS = [
     f:{sugar:7,acid:1.5,bitter:3,booze:3,fruit:6,spice:3,fizz:0,body:3},
     note:'英国人夏天的酒，本身已经调好味。加干姜水和黄瓜、薄荷、草莓就是一杯皮姆杯。' },
   { id:'orange_flower', cat:'liqueur', name:'橙花水', unit:'滴', mlu:0.05, def:3, step:1, abv:0, src:'web',
-    f:{sugar:0,acid:0,bitter:0,booze:0,fruit:1,spice:5,fizz:0,body:0},
+    f:{sugar:0,acid:0,bitter:0,booze:0,fruit:1,spice:2,fizz:0,body:0},
     note:'几滴就够，给甜点感的酒加花香（拉莫斯金菲士必需）。加多了像肥皂。' },
   { id:'olive_brine', cat:'liqueur', name:'橄榄汁（腌橄榄的盐水）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'rt',
     f:{sugar:0,acid:1,bitter:2,booze:0,fruit:0,spice:3,fizz:0,body:1},
@@ -417,12 +417,27 @@ var INGREDIENTS = [
   { id:'sunquick', cat:'sour', name:'新的（Sunquick）浓缩柠檬汁', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
     f:{sugar:9.5,acid:3,bitter:0,booze:0,fruit:4,spice:1,fizz:0,body:1},
     concentrate:'1 份兑 4 份水才是柠檬汁', doseMax:25,
-    note:'⚠️ 两个坑：一、它是浓缩液，不能直接喝（瓶身写 1 份兑 4 份水，所以 15ml 就够，别按柠檬汁的量倒）。二、它稀释后是柠檬水，甜是主导、酸其实不够——想喝到酸还是得加真柠檬。用它就把糖浆减掉。优点是常温能放几个月。' },
+    note:'⚠️ 两个坑：一、它是浓缩液，不能直接喝（瓶身写 1 份兑 4 份水，所以 15ml 就够，别按柠檬汁的量倒）。二、它稀释后是柠檬水，甜是主导、酸其实不够——想喝到酸还是得加真柠檬。用它就把糖浆减掉。保存条件按瓶身标签。' },
 
   /* ---------------- 甜味 ---------------- */
   { id:'syrup', cat:'sweet', name:'白糖浆（1:1 自制）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'rt',
     f:{sugar:9,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:1},
-    note:'白糖+等量热水搅到化开，装瓶常温能放两三周。比直接放糖化得开。没有糖浆时，15ml 约等于 1.5 块方糖；方糖不带水，体积会小一点。' },
+    note:'白糖+等量热水搅到化开，放凉后冷藏，无冰箱时按次现做。比直接放糖化得开。没有糖浆时，15ml 约等于 1.5 块方糖；方糖不带水，体积会小一点。' },
+  { id:'orgeat', cat:'sweet', name:'杏仁糖浆', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
+    f:{sugar:9,acid:0,bitter:0,booze:0,fruit:0,spice:4,fizz:0,body:3},
+    note:'杏仁香和稠感，迈泰和特立尼达酸会用到。风味按常见款估计，实际甜度随品牌和浓度变化。' },
+  { id:'agave_syrup', cat:'sweet', name:'龙舌兰糖浆', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
+    f:{sugar:9,acid:0,bitter:0,booze:0,fruit:0,spice:2,fizz:0,body:2},
+    note:'带植物香的甜味料，用于汤米家的玛格丽特。风味按常见款估计，实际甜度随品牌和浓度变化。' },
+  { id:'ginger_syrup', cat:'sweet', name:'生姜糖浆', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
+    f:{sugar:9,acid:0,bitter:0,booze:0,fruit:0,spice:7,fizz:0,body:1},
+    note:'同时带入糖和姜的辛香；用量按毫升。风味按常见款估计，实际甜度随品牌和浓度变化。' },
+  { id:'pineapple_syrup', cat:'sweet', name:'菠萝糖浆', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
+    f:{sugar:9,acid:1,bitter:0,booze:0,fruit:5,spice:0,fizz:0,body:1},
+    note:'甜味集中，带菠萝香；与菠萝汁分别计量。风味按常见款估计，实际甜度随品牌和浓度变化。' },
+  { id:'cranberry_syrup', cat:'sweet', name:'蔓越莓糖浆', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
+    f:{sugar:9,acid:2,bitter:0,booze:0,fruit:5,spice:0,fizz:0,body:1},
+    note:'以甜味为主，带酸感和红莓香；与蔓越莓汁分别计量。风味按常见款估计，实际甜度随品牌和浓度变化。' },
   { id:'honey_syrup', cat:'sweet', name:'蜂蜜糖浆（1:1）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'rt',
     f:{sugar:9,acid:0,bitter:0,booze:0,fruit:0,spice:4,fizz:0,body:3},
     note:'做青霉素、热托蒂的灵魂。纯蜂蜜太稠，兑一半热水就好用了。替 3:1 蜂蜜糖浆时按 1.5 倍量（15ml → 22.5ml），会淡一点。' },
@@ -443,13 +458,13 @@ var INGREDIENTS = [
     note:'很多经典配方里的「1 把勺」就是它（约 5ml）。主要是颜色和果香，放多了整杯会腻。' },
   { id:'monin', cat:'sweet', name:'莫林甘蔗糖浆（网购）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'web',
     f:{sugar:11.5,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:1},
-    note:'莫林甘蔗糖浆，比 1:1 单糖浆甜，替单糖浆时先按 80% 的量用（15ml → 12ml）。未开封常温 2-3 年（看瓶身）。开瓶后阴凉避光，纯糖浆放半年到一年没问题。买 250ml 小瓶更实际。' },
+    note:'莫林甘蔗糖浆，比 1:1 单糖浆甜，替单糖浆时先按 80% 的量用（15ml → 12ml）。开封后按瓶身说明存放。买 250ml 小瓶更实际。' },
   { id:'lemon_sherbet', cat:'sweet', name:'柠檬糖浆（整颗柠檬挤完+等量糖）', unit:'ml', mlu:1, def:20, step:5, abv:0, src:'rt',
     f:{sugar:7,acid:5,bitter:0,booze:0,fruit:3,spice:0,fizz:0,body:1},
-    note:'解决「半颗柠檬怎么办」：整颗一次挤完，汁加等量白糖搅到化开，常温能放 2-3 周。30ml 就顶掉「20ml 柠檬汁 + 15ml 糖浆」。' },
+    note:'解决「半颗柠檬怎么办」：整颗一次挤完，汁加等量白糖搅到化开，做完冷藏。30ml 就顶掉「20ml 柠檬汁 + 15ml 糖浆」。' },
   { id:'oleo', cat:'sweet', name:'糖渍柠檬皮（皮油糖浆）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'rt',
     f:{sugar:8,acid:0.5,bitter:0.5,booze:0,fruit:5,spice:7,fizz:0,body:1},
-    note:'把本来要扔的柠檬皮切条拌白糖，腌 6-12 小时，糖会把皮里的香油逼出来。滤掉皮就是香气最浓的糖浆，常温能放一个月。' },
+    note:'把本来要扔的柠檬皮切条拌白糖，腌 6-12 小时，糖会把皮里的香油逼出来。滤掉皮就是香气最浓的糖浆，做完冷藏。' },
   { id:'sugar_cube', cat:'sweet', name:'方糖 / 白砂糖', unit:'块', mlu:0, def:1, step:1, abv:0, src:'rt',
     f:{sugar:7,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:0},
     note:'配几滴水慢慢压碎，就是古典最原始的做法。1 块约 4g 白砂糖，约等于 10ml 1:1 糖浆；替 15ml 糖浆用 1.5 块，方糖不带水，体积会少约 10ml。' },
@@ -462,9 +477,9 @@ var INGREDIENTS = [
   { id:'vitale', cat:'teacoffee', name:'维他柠檬茶', unit:'ml', mlu:1, def:90, step:5, abv:0, src:'near',
     f:{sugar:8,acid:4,bitter:0.5,booze:0,fruit:3,spice:0,fizz:0,body:2},
     note:'中国便利店调酒的万金油。它本身已经酸甜平衡，加威士忌直接成立。' },
-  { id:'genki', cat:'mixer', name:'元气森林白桃气泡水', unit:'ml', mlu:1, def:90, step:5, abv:0, src:'near',
+  { id:'genki', cat:'mixer', name:'元气森林白桃气泡水（零糖版）', unit:'ml', mlu:1, def:90, step:5, abv:0, src:'near',
     f:{sugar:3,acid:0.5,bitter:0,booze:0,fruit:4,spice:0,fizz:7,body:0},
-    note:'低糖，适合做「不甜但有味」的长饮。' },
+    note:'按标有零糖的白桃款估算。甜味剂带来甜感，标签糖量为 0 g。' },
 
   /* ---------------- 果汁 ---------------- */
   { id:'orange_juice', cat:'juice', name:'橙汁', unit:'ml', mlu:1, def:60, step:5, abv:0, src:'near',
@@ -597,14 +612,14 @@ var INGREDIENTS = [
     note:'炼乳风味的甜，一杯顶半杯糖浆。配咖啡或百利甜就是甜品级的酒，别再额外加糖。' },
 
   /* ---------------- 苦精 · 香料 ---------------- */
-  { id:'angostura', cat:'bitter', name:'安高天娜苦精', unit:'滴', mlu:0.3, def:2, step:1, abv:44, src:'web',
-    f:{sugar:0.5,acid:0,bitter:9,booze:0.6,fruit:0,spice:8,fizz:0,body:0},
+  { id:'angostura', cat:'bitter', name:'安高天娜苦精', unit:'滴', mlu:0.05, def:2, step:1, abv:44.7, src:'web',
+    f:{sugar:0.2,acid:0,bitter:3,booze:0.2,fruit:0,spice:2.7,fizz:0,body:0},
     note:'一瓶能用三年。两滴就能让一杯普通的酒出现「层次」，性价比最高的一件东西。它是"芳香苦精"（Angostura），别和橙味苦精（Regan\'s No.6 那类）混——一个给骨架，一个给橙香。' },
-  { id:'orange_bitters', cat:'bitter', name:'橙味苦精', unit:'滴', mlu:0.3, def:2, step:1, abv:28, src:'web',
-    f:{sugar:0.5,acid:0,bitter:7,booze:0.3,fruit:7,spice:7,fizz:0,body:0},
+  { id:'orange_bitters', cat:'bitter', name:'橙味苦精', unit:'滴', mlu:0.05, def:2, step:1, abv:28, src:'web',
+    f:{sugar:0.2,acid:0,bitter:2,booze:0.1,fruit:3,spice:1.6,fizz:0,body:0},
     note:'橙香版苦精，配威士忌比安高天娜更柔。最常见的是 Regan\'s No.6，安高天娜橙味那支也行。它不能顶安高天娜——配方写"苦精"时默认指安高天娜。' },
-  { id:'peychaud', cat:'bitter', name:'佩乔苦精（Peychaud）', unit:'滴', mlu:0.3, def:2, step:1, abv:35, src:'web',
-    f:{sugar:1,acid:0,bitter:8,booze:0.4,fruit:6,spice:8,fizz:0,body:0},
+  { id:'peychaud', cat:'bitter', name:'佩乔苦精（Peychaud）', unit:'滴', mlu:0.05, def:2, step:1, abv:35, src:'web',
+    f:{sugar:0.3,acid:0,bitter:2.6,booze:0.1,fruit:1.5,spice:3,fizz:0,body:0},
     note:'红色，带茴香和樱桃香。萨泽拉克的指定苦精。' },
   { id:'cinnamon_stick', cat:'bitter', name:'肉桂棒', unit:'根', mlu:0, def:1, step:1, abv:0, src:'rt',
     f:{sugar:1,acid:0,bitter:1,booze:0,fruit:0,spice:8,fizz:0,body:0},
@@ -625,14 +640,14 @@ var INGREDIENTS = [
     f:{sugar:0,acid:0,bitter:2,booze:0,fruit:0,spice:7,fizz:0,body:0},
     note:'番茄汁类必备，也让姜味更立体。' },
   { id:'tabasco', cat:'bitter', name:'辣椒仔', unit:'滴', mlu:0.05, def:2, step:1, abv:0, src:'rt',
-    f:{sugar:0.2,acid:2,bitter:1,booze:0,fruit:0,spice:9,fizz:0,body:0},
+    f:{sugar:0,acid:0.7,bitter:0,booze:0,fruit:0,spice:3,fizz:0,body:0},
     note:'血腥玛丽类用，两三滴就有明显的辣。' },
   { id:'worcestershire', cat:'bitter', name:'李派林喼汁（辣酱油）', unit:'滴', mlu:0.05, def:3, step:1, abv:0, src:'rt',
-    f:{sugar:1,acid:2,bitter:1.5,booze:0,fruit:0,spice:4,fizz:0,body:1},
+    f:{sugar:0.3,acid:0.7,bitter:0.5,booze:0,fruit:0,spice:1.3,fizz:0,body:0.3},
     note:'英式辣酱油，血腥玛丽的灵魂——没有它那杯就只是番茄汁。常温能放很久，一瓶用一年，住处请放心囤。' },
   { id:'salt_water', cat:'bitter', name:'盐水（几滴）', unit:'滴', mlu:0.05, def:3, step:1, abv:0, src:'rt',
-    f:{sugar:0,acid:0,bitter:1,booze:0,fruit:0,spice:2,fizz:0,body:0},
-    note:'1 克盐 + 9 毫升水。三滴就能把酸和果味「顶」出来，喝的人会以为你换了配方。' },
+    f:{sugar:0,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:0},
+    note:'1 克盐 + 9 毫升水。用于少量调味。杯图标出它的存在，八维风味图未单列咸味。' },
 
   /* ---------------- 点缀 · 口感 ---------------- */
   { id:'lemon_peel', cat:'garnish', name:'柠檬皮 / 柠檬片', unit:'片', mlu:0, def:1, step:1, abv:0, src:'rt',
@@ -741,7 +756,7 @@ var PRESETS = [
   { name:'玛格丽特', family:'sour', glass:'coupe', sub:'Margarita · 盐边是灵魂', items:[['patron',50],['cointreau',20],['lime',20],['syrup',5]],
     tip:'用青柠角把杯口抹一圈，再倒扣进盐里蘸一圈。换成便宜龙舌兰会明显差一档。' },
   { name:'大都会', family:'sour', glass:'coupe', sub:'Cosmopolitan · 蔓越莓的酸甜', items:[['vodka',40],['cointreau',15],['cranberry',30],['lime',15]],
-    why:'本库没有柠檬伏特加和蔓越莓糖浆：用普通伏特加 + 一条柠檬皮，蔓越莓汁多加 10ml 补甜。',
+    why:'这一版用普通伏特加和蔓越莓汁，参考本另用蔓越莓糖浆和柠檬伏特加。',
     tip:'摇到杯子外壁起霜。蔓越莓汁本身够甜，不用再加糖浆。' }
 
   /* ===== 极简示例：两样材料 ===== */
@@ -768,8 +783,7 @@ var PRESETS = [
     tip:'君度既给甜也给橙香，所以不用再额外加糖浆——三样材料里有一个是"二合一"，这就是它的全部聪明之处。' }
   ,{ name:'美国佬', family:'highball', glass:'highball', sub:'Americano · 尼格罗尼减掉金酒', items:[['campari',30],['vermouth',30],['soda',60]],
     tip:'把尼格罗尼的金酒换成一截苏打水，度数直接砍半，适合下午慢慢喝。味美思开瓶后要尽快用完。' }
-  ,{ name:'汤米家的玛格丽特', family:'sour', glass:'coupe', sub:'Tommy\'s Margarita · 用糖浆换掉君度', items:[['tequila',45],['lime',20],['syrup',10]],
-    why:'本库没有龙舌兰糖浆，用白糖浆替——会少一点龙舌兰的土味。',
+  ,{ name:'汤米家的玛格丽特', family:'sour', glass:'coupe', sub:'Tommy\'s Margarita · 用糖浆换掉君度', items:[['tequila',45],['lime',20],['agave_syrup',10]],
     tip:'比经典玛格丽特少一样材料，龙舌兰的味道反而更清楚。糖浆用龙舌兰糖浆最正宗。' }
   ,{ name:'养乐多烧酒', family:'highball', glass:'icecup', sub:'韩国便利店喝法 · 三样材料', items:[['soju',60],['yakult',1],['sprite',60]],
     tip:'烧酒、养乐多、雪碧大概 1:1:1，搅一下就行。养乐多本身又酸又甜，所以不用糖也不用柠檬，是零门槛的一杯。' }
@@ -778,7 +792,7 @@ var PRESETS = [
   ,{ name:'芒果朗姆', family:'sour', glass:'highball', sub:'Rum & Mango · 便利店热带风', items:[['rum',45],['mango_mix',90],['lime',10]],
     tip:'芒果混合汁很稠、很甜，所以那 10ml 青柠不能省——没有它整杯会腻。想更像热带，再加 15ml 椰浆。' }
   ,{ name:'椰林飘香', family:'highball', glass:'hurricane', sub:'Piña Colada · 顺便看看它为什么容易失败', items:[['rum',45],['pineapple',90],['coconut_milk',30],['lime',20]],
-    why:'本库没有椰子和菠萝糖浆；多出来的甜用菠萝汁补（90ml），所以比参考本稠一点。',
+    why:'这一版用 90ml 菠萝汁和椰浆；参考本另外使用菠萝糖浆与椰子糖浆。',
     tip:'青柠不能省：朗姆 + 菠萝 + 椰浆之外，就靠它把甜压住，少了它是一杯甜果昔。这一杯我特意放进来当反面教材：菠萝汁里的菠萝蛋白酶会把椰浆的乳化结构拆开，倒下去那一刻就可能起絮分层，和 pH 无关。想稳定出品，用罐装/超高温灭菌的菠萝汁，或者把鲜菠萝汁煮开一分钟灭酶再放凉。' }
   /* 下面 5 杯来自 Derick Santiago《The Mocktail Club》，
      只收材料少、国内超市/网购能买到的；比例按本库杯子容量略有缩放。 */
@@ -826,25 +840,34 @@ var STORE_DEFAULT = {
   ice:     { lv: 'bad', risk: 1, text: '当天用完；存的话放泡沫箱加冰袋，能撑一晚。' }
 };
 
+var BOTTLED_SYRUP_STORE = { lv: 'mid', risk: 1, text: '选合适的小包装。开封后的保存温度和使用期限按这瓶的标签。' };
+
 var STORE = {
+  olive_brine: { lv: 'mid', risk: 1, text: '连同腌橄榄按罐身开封说明保存，用干净工具取汁。' },
+  orgeat: BOTTLED_SYRUP_STORE,
+  agave_syrup: BOTTLED_SYRUP_STORE,
+  ginger_syrup: BOTTLED_SYRUP_STORE,
+  pineapple_syrup: BOTTLED_SYRUP_STORE,
+  cranberry_syrup: BOTTLED_SYRUP_STORE,
+
   /* ---- 酸味 ---- */
   lemon: { lv: 'bad', risk: 2, text: '整颗柠檬放阴凉处能撑 3-5 天；挤出来的汁当天用完，隔夜会发苦。一颗约 40ml，够两杯。' },
   lime: { lv: 'bad', risk: 2, text: '青柠比柠檬更不耐放，整颗 3-5 天，汁当天用完。一颗约 25ml。' },
-  lemon_bottle: { lv: 'mid', risk: 1, text: '未开封常温。开封后冷藏最好；住处就买小瓶，1 个月内用完。' },
-  sunquick: { lv: 'mid', risk: 1, text: '浓缩糖浆：未开封常温 1-2 年，开瓶后阴凉避光能放 3-6 个月（糖度高），冷藏更久。住处里最省心的柠檬来源。' },
+  lemon_bottle: { lv: 'mid', risk: 1, text: '未开封常温。按包装的开封冷藏要求和期限保存；没有冰箱时选一次能用完的小包装。' },
+  sunquick: BOTTLED_SYRUP_STORE,
   passionfruit: { lv: 'bad', risk: 2, text: '切开就必须当天用完，没有中间选项。' },
 
   /* ---- 甜味 ---- */
-  syrup: { lv: 'mid', risk: 1, text: '自制 1:1 糖浆常温阴凉能放 2-3 周；做成 2:1（糖多水少）能放半年以上，是住处更该选的做法。' },
-  honey_syrup: { lv: 'mid', risk: 1, text: '常温阴凉 3-4 周，蜂蜜本身抑菌，比白糖浆耐放。' },
-  honey_syrup_31: { lv: 'mid', risk: 1, text: '3:1 糖度高，常温阴凉能放 1-2 个月；出现起泡或异味就丢掉。' },
+  syrup: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
+  honey_syrup: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
+  honey_syrup_31: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
   honey: { lv: 'ok', risk: 0, text: '常温放着就行，几乎不坏。结晶了隔温水泡一下就行。' },
-  demerara: { lv: 'mid', risk: 1, text: '和白糖浆一样，常温阴凉 2-3 周。' },
+  demerara: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
   maple: { lv: 'mid', risk: 1, text: '未开封常温。开封后冷藏最稳，住处建议 1-2 个月内用完。' },
-  grenadine: { lv: 'mid', risk: 1, text: '糖度高，常温阴凉能放 3-6 个月。' },
-  monin: { lv: 'mid', risk: 1, text: '莫林甘蔗糖浆：未开封常温 2-3 年（看瓶身）。开瓶后阴凉避光，纯糖浆放半年到一年。买 250ml 小瓶更实际。' },
-  lemon_sherbet: { lv: 'mid', risk: 1, text: '常温阴凉 2-3 周。出现起泡、胀瓶或异味就丢掉。' },
-  oleo: { lv: 'mid', risk: 1, text: '常温阴凉 1 个月左右，糖度很高，不容易坏。' },
+  grenadine: BOTTLED_SYRUP_STORE,
+  monin: BOTTLED_SYRUP_STORE,
+  lemon_sherbet: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
+  oleo: { lv: 'mid', risk: 1, text: '自制后冷藏保存。没有冷藏条件时按本次用量现做。' },
 
   /* ---- 利口酒：住处最容易翻车的都在这里 ---- */
   vermouth: { lv: 'bad', risk: 2, text: '开瓶后必须冷藏，2-4 周内用完。没冰箱的话这是最容易翻车的一样，建议直接跳过或买 375ml 一次喝完。' },
@@ -852,7 +875,7 @@ var STORE = {
   lillet: { lv: 'bad', risk: 2, text: '开瓶后冷藏，1-2 个月内用完。住处建议不买。' },
   absinthe: { lv: 'ok', risk: 0, text: '68 度，常温放很多年都不会坏——比味美思省心得多。' },
   pastis: { lv: 'ok', risk: 0, text: '45 度，常温阴凉处不用担心保存。' },
-  baileys: { lv: 'bad', risk: 2, text: '含奶油，开瓶后必须冷藏，2-3 周内喝完。住处别买大瓶。' },
+  baileys: { lv: 'mid', risk: 1, text: '百利甜原味按厂家说明在 0–25℃ 保存，避光。查看瓶身日期，期限从装瓶日起算。' },
   malibu: { lv: 'mid', risk: 1, text: '21 度含糖，未开封常温。开封后阴凉避光能放 3-6 个月（比百利甜耐放，它没有奶油）。瓶口别沾水。' },
   aperol: { lv: 'mid', risk: 1, text: '只有 11 度，开瓶后避光常温 1-2 个月，冷藏更久。室友分着喝最合适。' },
   cocoa_white: { lv: 'mid', risk: 1, text: '未开封常温；开瓶后避光能放 3-6 个月。' },
@@ -901,7 +924,7 @@ var STORE = {
   , grapefruit_liqueur: { lv: 'mid', risk: 1, text: '20 度含糖，开封后避光 3-6 个月。' }
 };
 
-var RISK_LABEL = { 0: '放心买', 1: '注意', 2: '高风险' };
+var RISK_LABEL = { 0: '易存放', 1: '留意开封', 2: '宜少量买' };
 
 /* =========================================================
    近似 pH（室温）
@@ -956,6 +979,10 @@ var PH_DEFAULT = 6.0;
    计算时报告覆盖率（chemCoverage），不假装精确。
    ========================================================= */
 var BRIX = {
+  /* 糖量以 g/100 ml 计算。参考 MONIN US 的 almond、ginger、pineapple、cranberry
+     每 30 ml 营养标签，以及 MONIN FR 的 agave 每 100 ml 标签。不同品牌会有差异。 */
+  orgeat: 25 / 0.3, ginger_syrup: 20 / 0.3, pineapple_syrup: 23 / 0.3,
+  cranberry_syrup: 24 / 0.3, agave_syrup: 84,
   /* 糖浆 / 甜味（按标签 Brix） */
   syrup: 50, demerara: 67, honey_syrup: 42, honey_syrup_31: 60, honey: 82, grenadine: 60,
   monin: 58, maple: 66, oleo: 60, lemon_sherbet: 45,
@@ -966,7 +993,7 @@ var BRIX = {
   apple_juice: 11.5, grape_juice: 16, mango_mix: 14, coconut_water: 5,
   /* 气泡和饮料 */
   soda: 0, tonic: 8.5, ginger_ale: 9, ginger_beer: 9, coke: 10.6, sprite: 9.5,
-  vitale: 9, genki: 10, grapefruit_soda: 9, oolong: 0.5, jasmine_tea: 0.3,
+  vitale: 9, genki: 0, grapefruit_soda: 9, oolong: 0.5, jasmine_tea: 0.3,
   iced_tea: 9, coffee_hot: 1, cold_brew: 1, redbull: 10.5, sparkling_mineral: 0,
   schweppes_c: 9, fanta: 11, beibingyang: 10, shuirongc: 9,
   /* 乳饮 */
@@ -997,6 +1024,8 @@ var BRIX = {
 };
 
 var TA = {
+  /* 标签未报告可滴定酸。null 表示未知，不能作为零酸参与糖酸评分。 */
+  orgeat: null, ginger_syrup: null, pineapple_syrup: null, cranberry_syrup: null, agave_syrup: null,
   /* 酸味（g/L，按柠檬酸计） */
   lemon: 55, lime: 65, lemon_bottle: 50, passionfruit: 35, sunquick: 55,
   /* 糖浆 / 甜味（本身几乎不带酸） */
@@ -1188,7 +1217,7 @@ var THERMO = {
    进这张表的理由大致三类：
      · 用量极小、属于提味：盐水；
      · 口感类，看个人喜好：蛋清、蛋黄；
-     · 装饰：柠檬皮、橙皮、樱桃、树莓、青提、迷迭香、橄榄汁。
+     · 装饰：柠檬皮、橙皮、樱桃、树莓、青提、迷迭香。
      · 干香料（丁香、肉桂、八角、豆蔻、黑胡椒）：热托蒂少一粒丁香照样成立；
      · 黄瓜片：Gin-Gin Mule 里是特色，没它也能喝。
    苦精不进这张表——它是骨架（古典、曼哈顿、萨泽拉克没了它就不成立）。
@@ -1209,8 +1238,7 @@ var THERMO = {
 var SWAP_REAL = {
   '柠檬伏特加': 1,     /* 加味伏特加，不是普通伏特加换了个叫法 */
   '百香果果茸': 1,     /* 带果肉的半成品，不是新鲜百香果 */
-  '百香果糖浆': 1,     /* 糖浆 ≠ 水果 */
-  '生姜糖浆': 1        /* 糖浆里有糖，和现磨姜片不是一回事 */
+  '百香果糖浆': 1     /* 糖浆 ≠ 水果 */
 };
 /* =========================================================
    下面开始是换掉东西的理由
@@ -1219,17 +1247,13 @@ var SWAP_NOTE = {
   '柠檬酸溶液': '柠檬酸溶液是酒吧用来精确控酸的（柠檬酸粉兑水）。住处没必要为这一杯备一套，用现挤柠檬汁——酸度不如它稳定，但更像真柠檬。',
   /* 风味糖浆这条要说清楚：莫林什么口味都有，网购就能买到，
      真正的问题是"买一瓶用不完"——不是买不到。 */
-  '菠萝糖浆': '莫林真有菠萝味糖浆，网购就有。问题是买一瓶用不完（开封后 3-6 个月），住处做一两杯不值当——用白糖浆 + 一点菠萝汁替。',
-  '蔓越莓糖浆': '莫林有，但一整瓶用不完。用白糖浆 + 蔓越莓汁替，甜酸差不多。',
-  '杏仁糖浆': '莫林有杏仁味糖浆，同样是用不完。用白糖浆 + 一小滴杏仁利口酒替。',
   '椰子糖浆': '莫林有椰子味糖浆，还是用不完。用白糖浆 + 一点椰浆替。',
   '树莓糖浆': '莫林有树莓味糖浆，买一瓶用不完。用白糖浆顶，想更像就压两颗树莓进去。',
   '红枣糖浆': '现成的红枣糖浆不多见，自己煮一点最实在（也能用白糖浆凑）。',
   '糖': '配方写的是砂糖，这里用糖浆——冷饮里糖化不开，糖浆才好用。',
   '红糖': '参考写红糖，这里用红糖糖浆（1:1），化得开。',
   '2:1红糖糖浆': '参考用 2:1（糖更多、更稠），这里用 1:1；想更浓就少放点水。',
-  '生姜糖浆': '买不到生姜糖浆，用两片鲜姜在杯里压几下。',
-  '生姜片': '和生姜糖浆是一个东西的两种写法，用鲜姜片压出味。',
+  '生姜片': '按鲜姜片计量，在杯中轻压出味。',
   '百香果糖浆': '买不到，直接用百香果果肉（酸和香都更足）。',
   '百香果果茸': '果茸不好买，用百香果果肉。',
   '柠檬伏特加': '库里没有柠檬味伏特加。用普通伏特加 + 一条柠檬皮，效果差不多。',
@@ -1243,13 +1267,12 @@ var SWAP_NOTE = {
   '希零樱桃利口酒': '同一个牌子的另一种写法，用樱桃白兰地替。',
   '樱桃利口酒': '指樱桃味的利口酒，用樱桃白兰地替。',
   '自制味美思': '自制太费事，用现成的红味美思。',
-  '龙舌兰糖浆': '本库没有龙舌兰糖浆，用白糖浆替——会少一点龙舌兰的土味。',
   '自制阿马罗': '自制太费事，用现成的阿玛罗（阿维尔纳）。',
   '季之美金酒': '季之美网购能买到，只是不便宜。这杯用任一干金都成立。',
   '巍城夏日花园金酒': '这个牌子网购能买到，也不便宜。用任一干金替。',
   '美鹤乃舞烧酒': '这款日本烧酒要网购。用真露替，效果接近。',
   '烧酒（大伊雅美）': '同上，用真露替。',
-  'Cubita 151 朗姆': '151 度的高强度朗姆要网购。用黑朗姆替——度数低一些，那就少放一点。',
+  'Cubita 151 朗姆': '参考本指定 151 proof（约 75.5% vol）朗姆。本库用普通黑朗姆作近似，同量装杯时酒精度会较低。',
   '蔗园菠萝朗姆': '菠萝味朗姆少见，用白朗姆 + 一点菠萝汁。',
   '白兰地': '只写"白兰地"没指定哪一种，用干邑最稳。',
   '金朗姆': '没指定牌子，用百加得金朗姆。'
@@ -1386,7 +1409,6 @@ var OPTIONAL_ING = {
   cherry: 1,
   raspberry: 1,
   green_grape: 1,
-  olive_brine: 1,
   rosemary: 1,
   cucumber: 1,
   clove: 1,

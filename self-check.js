@@ -573,13 +573,41 @@ console.log('\n--- 键盘：收藏星标 ---');
   if (!touchOk) bad('触控', '手机按钮没有到 44px');
 })();
 
+/* 用参考本装杯与反查入口一起验证，避免仅修复展示文字。 */
+(function ingredientCoverage() {
+  const index = en => global.__REF.findIndex(r => r.en === en);
+  const dirty = index('Dirty Martini');
+  B.have.reset();
+  ['gin', 'dry_vermouth'].forEach(B.have.toggle);
+  if (!B.have.missing(dirty).includes('橄榄汁')) bad('脏马天尼', '少橄榄汁仍算齐料');
+  B.have.toggle('olive_brine');
+  if (B.have.missing(dirty).length) bad('脏马天尼', '齐料后仍显示缺料');
+  B.have.reset();
+  B.have.load(index('Trinidad Sour'));
+  if (B.state.cup.get('angostura') * B.BY_ID.angostura.mlu !== 20
+      || B.state.cup.get('orgeat') !== 15 || /data-trace="angostura"/.test(els.glassPreview.innerHTML))
+    bad('参考本', '特立尼达酸的苦精应按 20 ml 装杯并占据纹样带，杏仁糖浆 15 ml');
+  B.load([['genki', 90]]);
+  if (B.analyze().sugarG !== 0 || B.analyze().fd.sugar <= 0) bad('零糖', '糖量和感知甜度混淆');
+  B.load([['salt_water', 3]]);
+  if (B.analyze().fd.bitter || B.analyze().fd.spice) bad('盐水', '盐水虚增苦味或香料');
+  for (const [id, grams] of [['orgeat',25], ['agave_syrup',25.2], ['ginger_syrup',20],
+      ['pineapple_syrup',23], ['cranberry_syrup',24]]) {
+    B.load([[id,30]]);
+    const a = B.analyze();
+    if (Math.abs(a.sugarG-grams)>0.01 || !a.useTasteEstimate)
+      bad('糖浆', id+' 糖量或酸度未知时的估算方式错误');
+  }
+  B.load([]);
+})();
+
 /* ---- 苦精：2 滴不能等于 20ml 金巴利的苦 ---- */
 console.log('\n--- 苦精：2 滴 vs 20ml 金巴利 ---');
 (function () {
   B.state.glass = 'rocks'; B.state.iceLevel = 'none';
   B.state.method = 'build'; B.state.taste = 'normal';
   /* 两杯都是 90ml：只换"2 滴安高天娜"和"20ml 金巴利"，看苦味差多少 */
-  B.load([['vodka', 45], ['soda', 44.4], ['angostura', 2]]);
+  B.load([['vodka', 45], ['soda', 44.9], ['angostura', 2]]);
   const dash = B.analyze().fd.bitter;
   B.load([['vodka', 45], ['soda', 25], ['campari', 20]]);
   const camp = B.analyze().fd.bitter;
@@ -777,8 +805,8 @@ console.log('\n--- 这杯酒最后的构成（带子）---');
   const text = strip(html);
   const a = B.analyze();
   const okSum = w.length > 0 && Math.abs(sum - 100) < 0.5;
-  const okTxt = /倒进去的酒液\s*96ml/.test(text) && /摇和 \/ 搅拌加的水\s*24ml/.test(text)
-    && /冰化出来的水\s*0ml/.test(text) && /合计\s*120ml/.test(text);
+  const okTxt = /倒进去的酒液\s*95ml/.test(text) && /摇和 \/ 搅拌加的水\s*24ml/.test(text)
+    && /冰化出来的水\s*0ml/.test(text) && /合计\s*119ml/.test(text);
   console.log('  ' + (okSum ? '✅' : '❌') + ' 各段加起来正好 100%（' + w.map(x => x.toFixed(0) + '%').join(' + ') + '）');
   console.log('  ' + (okTxt ? '✅' : '❌') + ' 威士忌酸：' + text.replace(/\s+/g, ' ').slice(0, 60));
   if (!okSum) bad('构成带', '各段宽度加起来不是 100%：' + w.join(' + ') + ' = ' + sum.toFixed(1));
@@ -1279,7 +1307,7 @@ console.log('\n--- 分类标签 ---');
   const ids = svg => [...svg.matchAll(/data-trace="([^"]+)"/g)].map(m => m[1]).sort().join(',');
   if (ids(els.glassPreview.innerHTML) !== 'angostura,lemon,salt_water'
       || ids(els.miniGlass.innerHTML) !== 'angostura,lemon,salt_water'
-      || Math.abs(B.analyze().finalVol-volume-0.95) > 1e-6)
+      || Math.abs(B.analyze().finalVol-volume-0.70) > 1e-6)
     bad('杯图', '微量材料应在大图和缩略图中单独标出，液量仍用实际毫升数');
   B.load(base);
   if (ids(els.glassPreview.innerHTML) || ids(els.miniGlass.innerHTML))
@@ -1522,10 +1550,10 @@ console.log('\n--- 手边有什么 → 现在能做什么 ---');
 
   /* 量的换算 */
   const P = B.have.parse;
-  const cases = [['45ml', 'lemon', 45], ['2dash', 'angostura', 2], ['3片', 'mint', 3],
+  const cases = [['45ml', 'lemon', 45], ['2dash', 'angostura', 32], ['1drop', 'angostura', 1], ['20ml', 'angostura', 400], ['3片', 'mint', 3],
     ['一个', 'egg_white', 15], ['15g', 'butter', 15], ['5颗', 'cherry', 5]];
   const bad4 = cases.filter(c => Math.abs(P(c[0], B.BY_ID[c[1]]) - c[2]) > 0.01);
-  console.log('  ' + (bad4.length ? '❌' : '✅') + ' 用量换算 6 种写法都对'
+  console.log('  ' + (bad4.length ? '❌' : '✅') + ' 已检查毫升、dash、滴和其他原生单位'
     + (bad4.length ? '（错的：' + bad4.map(c => c[0]).join('、') + '）' : ''));
   if (bad4.length) bad('手边有什么', '用量换算不对：' + bad4.map(c => c[0]).join('、'));
 
@@ -2660,7 +2688,7 @@ console.log('\n--- 酒单 ---');
      不能因为"名字像"就判成"和参考本一致"。真正的叫法差异（红味美思）才判一致。 */
     const okClass = visible(iAt('贝里尼')).indexOf('和参考本不一样') >= 0
       && visible(iAt('僵尸')).indexOf('和参考本不一样') >= 0
-      && visible(iAt('莫斯科骡子')).indexOf('和参考本不一样') >= 0
+      && visible(iAt('莫斯科骡子')).indexOf('和参考配方本一致') >= 0
       && visible(iAt('曼哈顿')).indexOf('和参考配方本一致') >= 0;
   console.log('  ' + (okClass ? '✅' : '❌') + ' 名字像但东西不同的（果泥/气泡水/糖浆）算"不一样"');
     if (!okClass) bad('酒单', '"桃子果泥 → 桃子利口酒"这类被当成"只是叫法不同"了');
@@ -2688,7 +2716,7 @@ console.log('\n--- 酒单 ---');
   fire({ menuLoadref: String(iCosmo) });    /* 真的点那个按钮 */
   const cup = B.state.cup;
   const cosmoCup = { vodka: cup.get('vodka'), cointreau: cup.get('cointreau'),
-    cranberry: cup.get('cranberry'), syrup: cup.get('syrup'), lime: cup.get('lime') };
+    cranberry: cup.get('cranberry'), syrup: cup.get('cranberry_syrup'), lime: cup.get('lime') };
   const okRefCup = hasRefBtn
     && cosmoCup.vodka === 45 && cosmoCup.cointreau === 20 && cosmoCup.cranberry === 20
     && cosmoCup.syrup === 5 && cosmoCup.lime === 20;   /* 参考本是 45/20/20/5/20 */
@@ -3506,7 +3534,7 @@ console.log('\n--- 家族口径（换家族 = 换尺子，不奖励不惩罚）-
   const tommy = global.__REF.findIndex(r => r.zh === '汤米家的玛格丽特');
   B.have.load(tommy);
   const fTommy = B.familyOf(B.analyze()).id;
-  const tommySyrup = B.state.cup.get('syrup') || 0;
+  const tommySyrup = B.state.cup.get('agave_syrup') || 0;
   const tommyTequila = B.state.cup.get('tequila') || 0;
   const okTommy = fTommy === 'sour' && Math.abs(tommySyrup - 10) < 0.01 && Math.abs(tommyTequila - 45) < 0.01;
   console.log('  ' + (okTommy ? '✅' : '❌') + ' 汤米家的玛格丽特：龙舌兰糖浆没有被当成酒（龙舌兰 '

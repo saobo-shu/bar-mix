@@ -39,12 +39,8 @@
      大部分人在住处调酒都是往这样一个冰杯里加，液体很少超过这个数。 */
   var CUP_ML = 200;
 
-  /* 按滴算的材料（苦精、辣椒仔、盐水……）是调味，不是 20ml 那样的主料。
-     老模型里 2 滴安高天娜的 f.bitter=9，和 20ml 金巴利一样——这就是
-     SCORING.md 里记的「2 滴苦精算出 20ml 金巴利的苦」。
-     这里给一个估值系数：2 滴 ≈ 20ml 金巴利 1/3 的苦；等真人盲测再标定。
-     只缩放风味贡献，不影响体积、ABV、糖度/酸度（那些仍按实际 ml 算）。 */
-  var DASH_WEIGHT = 0.33;
+  // 配方本里的 dash 按一次振瓶约 0.8 ml 估算；滴量由材料定义。
+  var DASH_ML = 0.8;
 
   /* 含乳脂的：碰到柠檬/青柠会结块，而且要避开"补酸"这类建议 */
   var DAIRY_FAT = {
@@ -108,6 +104,8 @@
 
   function fmtAmt(g, amt) {
     var s = (Math.round(amt * 10) / 10).toString();
+    if (g.unit === '滴' && amt * g.mlu >= 1)
+      return (Math.round(amt * g.mlu * 100) / 100) + 'ml';
     return g.unit === 'ml' ? s + 'ml' : s + ' ' + g.unit;
   }
 
@@ -155,6 +153,7 @@
        方糖、白砂糖这类块状材料 mlu 是 0，但它们是货真价实的甜味来源。 */
     var hasSourAdd = false, hasSweetAdd = false;
     /* 物量化：糖（g）、可滴定酸（g），以及"有多少体积来自有来源的数值" */
+    var useTasteEstimate = false;
     var sugarG = 0, acidG = 0, chemMl = 0, chemCoveredMl = 0;
     var acidLoad = 0, enzymes = [], dairyName = '';
     /* 每样材料的温度，用来算冰化掉多少（见 meltFrom） */
@@ -168,9 +167,7 @@
       var g = BY_ID[id];
       if (!g) return;
       var r = amt / g.def;
-      /* 按滴算的调味料不能按默认量直接和 20ml 的主料比（见 DASH_WEIGHT） */
-      var dose = g.unit === '滴' ? DASH_WEIGHT : 1;
-      DIMS.forEach(function (d) { f[d.k] += (g.f[d.k] || 0) * r * dose; });
+      DIMS.forEach(function (d) { f[d.k] += (g.f[d.k] || 0) * r; });
 
       var ml = amt * (g.mlu || 0);
       if (ml > 0) liquid += ml;
@@ -195,16 +192,16 @@
       /* 只有蛋黄/全蛋算 Flip；蛋清是酸酒里的泡沫，威士忌酸加了蛋清还是酸酒 */
       if (g.id === 'egg_yolk') eggMl += ml;
       if (g.id === 'mint') hasMint = true;
-      /* 糖度 / 可滴定酸：只有数据表里两样都有的材料才计入；
+      /* 糖与可滴定酸分别累计，两者都有数据才计入覆盖率；
          其它材料算"未知"，最后如实报告覆盖率。 */
       if (ml > 0 && g.cat !== 'ice') {
         chemMl += ml;
         var bx = BRIX[g.id], ta0 = TA[g.id];
-        if (typeof bx === 'number' && typeof ta0 === 'number') {
-          sugarG += ml * bx / 100;
-          acidG += ml * ta0 / 1000;
-          chemCoveredMl += ml;
-        }
+        if (typeof bx === 'number') sugarG += ml * bx / 100;
+        if (typeof ta0 === 'number') acidG += ml * ta0 / 1000;
+        if (typeof bx === 'number' && typeof ta0 === 'number') chemCoveredMl += ml;
+        else if (g.cat === 'sweet') useTasteEstimate = true;
+        if (g.id === 'genki') useTasteEstimate = true;
       }
       if (DAIRY_FAT[g.id] || LACTIC[g.id]) hasDairy = true;
       if (DAIRY_FAT[g.id]) { dairyFat = true; if (!dairyName) dairyName = g.name; }
@@ -329,7 +326,7 @@
       hasSourAdd: hasSourAdd, hasSweetAdd: hasSweetAdd,
       sodaMl: sodaMl, gingerMl: gingerMl,
       coffeeMl: coffeeMl,
-      sugarG: sugarG, acidG: acidG, brix: brix, ta: taG, chemCoverage: chemCoverage,
+      sugarG: sugarG, acidG: acidG, brix: brix, ta: taG, chemCoverage: chemCoverage, useTasteEstimate: useTasteEstimate,
       ph: ph, acidLoad: acidLoad, enzymes: enzymes, dairyName: dairyName, taste: state.taste,
       fd: fd, nOthers: nOthers,
       /* 温度那条线的产物：杯里有多少克冰、倒进去就化了多少水、
@@ -439,7 +436,7 @@
     else if (['highball', 'long', 'rickey', 'mule'].indexOf(fam) >= 0) mode = 'highball';
     else if (fam === 'duo') mode = 'duo';
     else if ((fam === 'sour' || fam === 'fizz' || (fam === 'mocktail' && a.hasSourAdd && a.hasSweetAdd))
-        && a.ta > 1 && a.chemCoverage >= 0.85) mode = 'sour';
+        && !a.useTasteEstimate && a.ta > 1 && a.chemCoverage >= 0.85) mode = 'sour';
     if (mode === 'highball') ratio = (a.baseMl + a.modMl) / (a.mixerMl + a.juiceMl + a.sourMl + a.sweetMl);
     else if (mode === 'duo') ratio = a.baseMl / a.modMl;
     else if (mode === 'sour') ratio = a.brix / a.ta;
@@ -463,7 +460,7 @@
      25% ~ 75% = 0.68 ~ 1.05，中位 0.86。窗口外平滑下降。
      数据覆盖不够时返回 null，调用方退回原来的估值判据。 */
   function sourBalance(a) {
-    if (!(a.ta > 1 && a.chemCoverage >= 0.85)) return null;
+    if (a.useTasteEstimate || a.ta <= 1 || a.chemCoverage < 0.85) return null;
     var r = a.brix / a.ta;
     if (r >= BALANCE_RANGE.sour[0] && r <= BALANCE_RANGE.sour[1]) return 100;
     if (r < BALANCE_RANGE.sour[0]) return interp(r / BALANCE_RANGE.sour[0], [[0, 35], [0.5, 70], [0.8, 90], [1, 100]]);
@@ -919,7 +916,7 @@
       return function (g, amt) {
         if (balance.mode === 'sour' && (key === 'sugar' || key === 'acid'))
           return amt * g.mlu * ((key === 'sugar' ? BRIX[g.id] : TA[g.id]) || 0);
-        return amt / g.def * (g.f[key] || 0) * (g.unit === '滴' ? DASH_WEIGHT : 1);
+        return amt / g.def * (g.f[key] || 0);
       };
     }
     var alcoholWeight = function (g, amt) { return amt * g.mlu * abvOf(g); };
@@ -1071,7 +1068,7 @@
         && balanceNeedsAttention && a.fd.sugar + a.fd.acid > 42 && a.nItems >= 2)
       add(88, 'tip', '按风味估值，这杯的甜和酸整体比较集中。若尝起来也偏浓，'
         + ingredientAdjustment(function (g, amt) {
-          return amt / g.def * ((g.f.sugar || 0) + (g.f.acid || 0)) * (g.unit === '滴' ? DASH_WEIGHT : 1);
+          return amt / g.def * ((g.f.sugar || 0) + (g.f.acid || 0));
         }, -1));
 
     state.cup.forEach(function (amt, id) {
@@ -1883,7 +1880,11 @@
       if (n && /(ml|毫升)/.test(s)) return n;
       return g.def;
     }
-    if (u === '滴') return (n && /(dash|滴)/i.test(s)) ? n : g.def;
+    if (u === '滴' && n > 0) {
+      if (/dash/i.test(s)) return n * DASH_ML / g.mlu;
+      if (/滴|drop/i.test(s)) return n;
+      if (/ml|毫升/i.test(s)) return n / g.mlu;
+    }
     if (u === '片') return (n && /(片|条)/.test(s)) ? n : g.def;
     if (u === '颗') return (n && /(颗|粒|个)/.test(s)) ? n : g.def;
     if (u === 'g') return (n && /(g|克)/.test(s)) ? n : g.def;
@@ -4371,7 +4372,7 @@
   document.getElementById('riskyBtn').addEventListener('click', function () {
     state.hideRisky = !state.hideRisky;
     this.setAttribute('aria-pressed', state.hideRisky ? 'true' : 'false');
-    this.textContent = state.hideRisky ? '显示全部材料' : '隐藏高风险';
+    this.textContent = state.hideRisky ? '显示全部材料' : '隐藏宜少量买的材料';
     this.classList.toggle('on', state.hideRisky);
     renderLib();
   });

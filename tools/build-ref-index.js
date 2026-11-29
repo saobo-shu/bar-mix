@@ -52,7 +52,6 @@ const EXACT = {
   '100% 龙舌兰': { type: 'tequila' },
   /* 名字里带"龙舌兰"但它是糖浆——不写这条会被下面按龙舌兰酒认掉，
      装杯时多 10ml 酒、少 10ml 糖浆（汤米家的玛格丽特） */
-  '龙舌兰糖浆': { id: 'syrup', approx: 1 },
   'Mezcal 梅斯卡尔': { type: 'mezcal' },
   /* 金酒 / 伏特加 / 烧酒：不认识的金酒牌子统一按金酒算 */
   '季之美金酒': { family: 'gin_dry', approx: 1 },
@@ -90,9 +89,6 @@ const EXACT = {
   '干香槟': { id: 'sparkling_wine' },
   '干型起泡酒': { id: 'sparkling_wine' },
   /* 糖浆：本库没有的风味糖浆，用白糖浆近似 */
-  '菠萝糖浆': { id: 'syrup', approx: 1 },
-  '蔓越莓糖浆': { id: 'syrup', approx: 1 },
-  '杏仁糖浆': { id: 'syrup', approx: 1 },
   '椰子糖浆': { id: 'syrup', approx: 1 },
   '树莓糖浆': { id: 'syrup', approx: 1 },
   '红枣糖浆': { id: 'syrup', approx: 1 },
@@ -100,6 +96,7 @@ const EXACT = {
   '红糖浆': { id: 'demerara' },
   '德梅拉拉糖浆': { id: 'demerara' },
   /* 其余零碎 */
+  '生姜片': { id: 'ginger_fresh' },
   '柠檬酸溶液': { id: 'lemon', approx: 1 },
   '青柠檬': { id: 'lime' },
   '青柠角': { id: 'lime' },

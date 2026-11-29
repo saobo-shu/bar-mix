@@ -168,7 +168,7 @@ var Glassware = (function () {
     const minBand=compact ? 5 : 3;
     const traces=[], bands=[];
     for (const it of items) {
-      (it.unit==='滴' || depth*it.ml/total<minBand ? traces : bands).push(it);
+      ((it.unit==='滴' && it.ml<1) || depth*it.ml/total<minBand ? traces : bands).push(it);
     }
     if (!traces.length) return materialRows(shape,bands,top,compact);
 
