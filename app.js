@@ -1315,8 +1315,10 @@
   /* 单列材料库里用缩略杯图提示当前液量，空杯时隐藏。 */
   function renderMiniCup(a, empty) {
     document.getElementById('miniCup').hidden = empty;
-    document.getElementById('miniCupState').innerHTML = empty ? ''
+    var state = document.getElementById('miniCupState');
+    var markup = empty ? ''
       : '<b>' + Math.round(a.finalVol) + ' ml</b> · ' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%';
+    if (state.innerHTML !== markup) state.innerHTML = markup;
   }
 
   function watchResultFit() {
@@ -4307,7 +4309,7 @@
       btn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
     }
     var meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
-    if (meta) meta.setAttribute('content', t === 'light' ? '#f3f2f0' : '#121315');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f3efe8' : '#211d19');
     if (save) {
       try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* 无痕模式存不了，不影响用 */ }
     }

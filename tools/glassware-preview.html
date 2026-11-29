@@ -5,19 +5,19 @@
 <title>调酒台 · 杯具图谱</title>
 <link rel="stylesheet" href="../app.css">
 <style>
-  body { background: #29231f; color: #eddfc9; margin: 0; }
+  body { background: var(--bg); color: var(--stage-ink); margin: 0; }
   main { max-width: 920px; margin: auto; padding: 28px 30px 20px; }
   header { display: flex; align-items: end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
   h1 { font-size: 28px; font-weight: 550; letter-spacing: .09em; margin: 0 0 4px; color: inherit; }
-  p { margin: 0; color: #c5b49b; font-size: 13px; }
-  select { color-scheme: dark; background: #322920; color: #e9dcc5; border: 1px solid #675746; padding: 7px 10px; border-radius: 4px; }
-  section { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid #5e5042; border-left: 1px solid #5e5042; }
-  figure { margin: 0; background: #322920; border-right: 1px solid #5e5042; border-bottom: 1px solid #5e5042; padding: 10px 18px 13px; }
+  p { margin: 0; color: var(--stage-muted); font-size: 13px; }
+  select { color-scheme: dark; background: var(--stage-background); color: var(--glass-ivory); border: 1px solid var(--stage-line); padding: 7px 10px; border-radius: 4px; }
+  section { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-top: 1px solid var(--stage-line); border-left: 1px solid var(--stage-line); }
+  figure { margin: 0; background: var(--stage-background); border-right: 1px solid var(--stage-line); border-bottom: 1px solid var(--stage-line); padding: 10px 18px 13px; }
   figure > svg { display: block; width: 114px; height: 171px; margin: 0 auto; }
   figcaption { display: flex; justify-content: space-between; align-items: center; }
   strong, small { display: block; }
   strong { font-weight: 550; font-size: 15px; }
-  small { color: #c5b49b; font-size: 12px; margin-top: 2px; }
+  small { color: var(--stage-muted); font-size: 12px; margin-top: 2px; }
   .glass-mini { width: 33px; height: 36px; }
   @media (max-width: 640px) { main { padding: 15px 10px; } section { grid-template-columns: repeat(2,minmax(0,1fr)); } figure { padding: 8px; } }
 </style>
