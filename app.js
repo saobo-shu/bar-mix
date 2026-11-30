@@ -93,6 +93,15 @@
      --------------------------------------------------------- */
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  function displayAbv(value) {
+    return value > 0 && value < 0.05 ? '低于 0.1' : value.toFixed(1);
+  }
+
+  function sugarGrams(g, amt) {
+    if (g.sugarGPerUnit) return amt * g.sugarGPerUnit;
+    return amt * g.mlu * (BRIX[g.id] || 0) / 100;
+  }
+
   function interp(x, pts) {
     if (x <= pts[0][0]) return pts[0][1];
     for (var i = 1; i < pts.length; i++) {
@@ -139,7 +148,7 @@
      --------------------------------------------------------- */
   function analyze() {
     var f = { sugar: 0, acid: 0, bitter: 0, booze: 0, fruit: 0, spice: 0, fizz: 0, body: 0 };
-    var liquid = 0, alcoholMl = 0, hasIce = false, hasBase = false;
+    var liquid = 0, alcoholMl = 0, hasIce = false;
     var nItems = 0, nBase = 0, nNonIce = 0, hasFizzIng = false, baseMl = 0;
     var nOthers = 0;   /* 除基酒和冰以外的材料（配料） */
     var juiceMl = 0, hasDairy = false, dairyFat = false, isHot = false, hotMl = 0;
@@ -177,7 +186,7 @@
       if (g.abv) alcoholMl += ml * abvOf(g) / 100;
       if (g.abv && ml * abvOf(g) > baseAlc) { baseAlc = ml * abvOf(g); baseG = g; }
       if (g.ice) hasIce = true;
-      if (isBase(g)) { hasBase = true; nBase++; baseMl += ml; }
+      if (isBase(g)) { nBase++; baseMl += ml; }
       else if (!g.ice) nOthers++;
       if (g.cat === 'juice') juiceMl += ml;
       if (g.cat === 'wine' || g.cat === 'liqueur') modMl += ml;
@@ -194,10 +203,10 @@
       if (g.id === 'mint') hasMint = true;
       /* 糖与可滴定酸分别累计，两者都有数据才计入覆盖率；
          其它材料算"未知"，最后如实报告覆盖率。 */
+      sugarG += sugarGrams(g, amt);
       if (ml > 0 && g.cat !== 'ice') {
         chemMl += ml;
         var bx = BRIX[g.id], ta0 = TA[g.id];
-        if (typeof bx === 'number') sugarG += ml * bx / 100;
         if (typeof ta0 === 'number') acidG += ml * ta0 / 1000;
         if (typeof bx === 'number' && typeof ta0 === 'number') chemCoveredMl += ml;
         else if (g.cat === 'sweet') useTasteEstimate = true;
@@ -235,10 +244,11 @@
 
     /* 纯饮：杯里只有一样含酒精的东西（加不加冰都算），没有任何配料。
        不限定"必须是基酒"——单喝金巴利、单喝咖啡利口酒同样是纯饮。 */
-    var neatPour = nItems === 1 && alcoholMl > 3;
+    var hasAlcohol = alcoholMl > 0;
+    var neatPour = nItems === 1 && hasAlcohol;
     /* 杯里只有一样东西、而且不是酒（比如倒了一杯纯可乐）——
        这不是调酒，不该给它打分。 */
-    var singleSoft = nItems === 1 && alcoholMl <= 3;
+    var singleSoft = nItems === 1 && !hasAlcohol;
     var singleName = '';
     if (nItems === 1) state.cup.forEach(function (amt, id) {
       if (BY_ID[id]) singleName = BY_ID[id].name;
@@ -309,16 +319,16 @@
        一杯 190ml 的高球和一杯 95ml 的同比例酒，每一口喝起来是一样的，
        但按总量算，前者的风味层次和气泡会翻倍——这就是"整体缩放会改变分数"的根源。
        所以按 120ml（一份典型酒量）折算成浓度。 */
-    var den = liquid > 0 ? 120 / liquid : 1;
+    var den = liquid > 0 ? 120 / liquid : 0;
     var fd = {};
     DIMS.forEach(function (d) { fd[d.k] = f[d.k] * den; });
     /* 有没有酒精看实际酒精量，而不是看它是不是"基酒"分类——
        金巴利、君度这类利口酒当主角时，同样是一杯酒 */
-    hasBase = alcoholMl >= 3;
+    // hasBase 是保留给现有调用方的含酒精标识。
 
     return {
       f: f, liquid: liquid, alcoholMl: alcoholMl, abv: abv, finalVol: finalVol,
-      hasIce: hasIce, hasBase: hasBase, nItems: nItems, nBase: nBase,
+      hasIce: hasIce, hasBase: hasAlcohol, nItems: nItems, nBase: nBase,
       nNonIce: nNonIce, hasFizzIng: hasFizzIng, baseMl: baseMl,
       juiceMl: juiceMl, hasJuice: juiceMl > 5, hasDairy: hasDairy, dairyFat: dairyFat, isHot: isHot,
       modMl: modMl, mixerMl: mixerMl,
@@ -348,6 +358,7 @@
   /* 总分的唯一出处：界面和自检都调它，避免两处权重不一致。
      权重来自用户选的方案（数据在 data.js 的 SCORING_SCHEMES）。 */
   function totalScore(a) {
+    if (!a.liquid) return null;
     var b = scoreBalance(a), st = scoreStrength(a),
         stru = scoreStructure(a), cx = scoreComplexity(a.fd);
     var w = schemeOf(state.scheme).w;
@@ -390,9 +401,10 @@
     rickey: 'Rickey', mule: '骡子 Mule', coffee: '咖啡', mocktail: '无酒精'
   };
   function familyOf(a) {
+    if (a.nItems && !a.liquid) return { id: 'prep', name: '备料中' };
     if (a.isHot) return { id: 'hot', name: FAMILY_LABEL.hot };
     if (a.neatPour) return { id: 'neat', name: FAMILY_LABEL.neat };
-    /* 没有基酒（酒精 < 3ml）就是无酒精特调，不往酸酒/高球里塞。
+    /* 没有任何酒精来源才归入无酒精特调，不往酸酒/高球里塞。
        单一样材料仍是"不是酒"，但家族也先记无酒精；评分另有 singleSoft 挡着。 */
     if (!a.hasBase && a.nItems > 0) return { id: 'mocktail', name: FAMILY_LABEL.mocktail };
     if (a.eggMl > 0) return { id: 'flip', name: FAMILY_LABEL.flip };
@@ -698,7 +710,7 @@
     if (!a.hasBase) return { level: '', short: '预计再化水约 ' + melt + 'ml', msg: msg };
 
     var after = a.alcoholMl / (a.finalVol + melt) * 100;
-    var short = '预估 ' + a.abv.toFixed(1) + '% → 十几分钟后约 ' + after.toFixed(1) + '%';
+    var short = '预估 ' + displayAbv(a.abv) + '% → 十几分钟后约 ' + displayAbv(after) + '%';
     var lowLimit = '你所选「' + band.name + '」的度数下限 ' + band.lo + '%。';
     if (after >= band.lo) {
       return { level: '高', short: short, msg: msg + '按这个估算，度数仍高于或等于' + lowLimit };
@@ -713,7 +725,7 @@
     if (!a.hasBase) return '无酒精 · 不计浓度';
     var t = tasteBand(a.taste);
     var pos = a.abv < t.lo ? '比你的偏淡区间还低' : (a.abv > t.hi ? '比你的浓烈区间还高' : '落在你的合适区间里');
-    return '你的口味：' + t.name + '（' + t.lo + '-' + t.hi + '%）· 你这杯 ' + a.abv.toFixed(1) + '%　' + pos;
+    return '你的口味：' + t.name + '（' + t.lo + '-' + t.hi + '%）· 你这杯 ' + displayAbv(a.abv) + '%　' + pos;
   }
 
   /* 给结构那一栏用的一句话：材料到底够不够冰 */
@@ -900,6 +912,7 @@
        不然把同一杯酒整体放大，建议也会跟着变。 */
     var f = a.fd, out = [];
     /* 只有一样非酒材料：不是调酒，别拿酸甜比去教训人 */
+    if (!a.liquid) return [];
     if (a.singleSoft) return [{
       p: 100, tone: 'tip',
       text: '杯子里只有「' + a.singleName + '」。它本身是材料，不是调酒——加一份基酒（威士忌、朗姆、伏特加、金酒都行）、一点酸（柠檬或青柠），再加冰，就是一杯完整的酒。'
@@ -914,12 +927,12 @@
     function volumeIf(test) { return function (g, amt) { return test(g) ? amt * g.mlu : 0; }; }
     function flavorWeight(key) {
       return function (g, amt) {
-        if (balance.mode === 'sour' && (key === 'sugar' || key === 'acid'))
-          return amt * g.mlu * ((key === 'sugar' ? BRIX[g.id] : TA[g.id]) || 0);
+        if (balance.mode === 'sour' && key === 'sugar') return sugarGrams(g, amt);
+        if (balance.mode === 'sour' && key === 'acid') return amt * g.mlu * (TA[g.id] || 0);
         return amt / g.def * (g.f[key] || 0);
       };
     }
-    var alcoholWeight = function (g, amt) { return amt * g.mlu * abvOf(g); };
+    var alcoholWeight = function (g, amt) { return g.unit === '滴' ? 0 : amt * g.mlu * abvOf(g); };
 
     /* 换家族：加了东西之后这杯已经不是原来那杯了——换标签、换尺子，
        不奖励也不惩罚。不看这一条的话，"马天尼 + 苏打水"只会被当成
@@ -1017,14 +1030,14 @@
 
     var band = tasteBand(a.taste);
     if (a.hasBase && a.abv > band.hi) {
-      add(90, 'warn', '这杯 ' + a.abv.toFixed(1) + '%，超过了你设的「' + band.name + '」区间（'
+      add(90, 'warn', '这杯 ' + displayAbv(a.abv) + '%，超过了你设的「' + band.name + '」区间（'
         + band.lo + '-' + band.hi + '%）。'
         + ingredientAdjustment(alcoholWeight, -1, function (next) { return next.abv < a.abv - 0.01; })
         + '或者把口味偏好调成「浓烈」，那就不是缺陷而是你想要的。');
     }
 
     if (a.hasBase && a.abv < band.lo)
-      add(90, 'warn', '这杯只有 ' + a.abv.toFixed(1) + '%，低于你设的「' + band.name + '」区间（'
+      add(90, 'warn', '这杯预估度数为 ' + displayAbv(a.abv) + '%，低于你设的「' + band.name + '」区间（'
         + band.lo + '-' + band.hi + '%）。' + ingredientAdjustment(alcoholWeight, 1, function (next) { return next.abv > a.abv + 0.01; })
         + '如果喜欢现在的浓淡，也可以把口味改成「清淡」。');
 
@@ -1038,7 +1051,7 @@
     if (!a.isHot && a.hasBase && a.abv > 0
       && (a.abv > gNow.hi * 1.6 || a.abv < gNow.lo * 0.5))
       add(70, 'tip', '「' + gNow.name + '」平时装的酒大概 ' + gNow.lo + '-' + gNow.hi
-        + '%，你这杯预估 ' + a.abv.toFixed(1) + '%。选杯时也可以考虑容量、冰量和出杯方式。');
+        + '%，你这杯预估 ' + displayAbv(a.abv) + '%。选杯时也可以考虑容量、冰量和出杯方式。');
 
     if (!classic && f.body > 15 && f.acid < 3 && !a.hasFizzIng) {
       add(80, 'tip', '按风味估值，这杯酒体偏厚。若想轻一点，'
@@ -1314,7 +1327,7 @@
     document.getElementById('miniCup').hidden = empty;
     var state = document.getElementById('miniCupState');
     var markup = empty ? ''
-      : '<b>' + Math.round(a.finalVol) + ' ml</b> · ' + a.nItems + ' 样 · 预估 ' + a.abv.toFixed(1) + '%';
+      : '<b>' + Math.round(a.finalVol) + ' ml</b> · ' + a.nItems + ' 样 · ' + (a.liquid ? '预估 ' + displayAbv(a.abv) + '%' : '尚无液体');
     if (state.innerHTML !== markup) state.innerHTML = markup;
   }
 
@@ -1412,7 +1425,7 @@
       if (items) items.innerHTML = '';
       return;
     }
-    if (meta) meta.textContent = a.nItems + ' 样 · ' + Math.round(a.finalVol) + 'ml · ' + a.abv.toFixed(1) + '%';
+    if (meta) meta.textContent = a.nItems + ' 样 · ' + Math.round(a.finalVol) + 'ml · ' + (a.liquid ? displayAbv(a.abv) + '%' : '尚无液体');
     if (!items) return;
     var rows = [], n = 0;
     state.cup.forEach(function (amt, id) {
@@ -1465,14 +1478,13 @@
     if (!empty) drawRadar(v);
 
     var sc = totalScore(a);
-    var b = sc.balance, st = sc.strength, stru = sc.structure, cx = sc.complexity;
-    var total = sc.total;
+    var preparing = !empty && !a.liquid;
 
-    var band = bandOf(total);
+    var band = sc && bandOf(sc.total);
     var glass = glassOf(state.glass);
     var neat = !empty && a.neatPour;
     var single = !empty && a.singleSoft;
-    var scored = !empty && !neat && !single;
+    var scored = !!sc && !neat && !single;
     document.getElementById('resultEmpty').hidden = !empty;
     document.getElementById('resultContent').hidden = empty;
     document.getElementById('topResultBtn').hidden = empty;
@@ -1484,7 +1496,7 @@
     document.getElementById('glassSummary').innerHTML = empty ? ''
       : '<b class="glass-type">' + esc(glass.name) + '</b><span>' + iceLabel + iceWeight + '</span>'
         + '<span class="glass-readings"><span><b>' + Math.round(a.finalVol) + ' <small>ml</small></b><span>预估液量</span></span>'
-        + '<span><b>' + a.abv.toFixed(1) + '<small>%</small></b><span>预估度数</span></span></span>';
+        + '<span><b>' + (a.liquid ? displayAbv(a.abv) + '<small>%</small>' : '—') + '</b><span>预估度数</span></span></span>';
     document.getElementById('cupPanel').classList.toggle('is-empty', empty);
     ['cupAddBtn', 'saveBtn', 'shareCupBtn', 'swapBtn', 'clearBtn'].forEach(function (id) {
       document.getElementById(id).hidden = empty;
@@ -1497,9 +1509,9 @@
 
     /* 参数行 */
     document.getElementById('stats').innerHTML =
-      statBox('预估酒精度', empty ? '--' : a.abv.toFixed(1) + '%') +
+      statBox('预估酒精度', !a.liquid ? '--' : displayAbv(a.abv) + '%') +
       statBox('总液量', empty ? '--' : Math.round(a.finalVol) + 'ml') +
-      statBox('预估 pH', empty ? '--' : a.ph.toFixed(1)) +
+      statBox('预估 pH', !a.liquid ? '--' : a.ph.toFixed(1)) +
       statBox('材料', empty ? '--' : a.nItems + ' 样');
 
     /* 评分区 */
@@ -1507,13 +1519,15 @@
        没有配料的时候，"这杯酒好不好"不是这个工具能回答的问题——
        硬给一个分数等于装懂，而且早先版本会因为"雪莉桶甜得没有酸来抵消"
        把麦卡伦 12 年判得比占边白标低。 */
-    document.getElementById('bigScore').textContent = scored ? Math.round(total) : '';
+    document.getElementById('bigScore').textContent = scored ? Math.round(sc.total) : '';
     document.getElementById('verdictTitle').textContent =
       empty ? '先把材料放进杯子'
+        : preparing ? '备料中 · 尚无液体'
         : (neat ? '纯饮 · 只描述味道'
           : (single ? '这只是材料，不是一杯酒' : band[1]));
     document.getElementById('verdictText').textContent = empty
       ? '从下面「材料库」随便点两样开始，风味图和评分会实时跟着变。'
+      : preparing ? '加入液体后，就可以查看这杯的风味和评分。'
       : (neat ? '按风味估值，' + neatDescribe(a)
         : (single
           ? '杯子里只有「' + a.singleName + '」。它本身是材料，不是调酒——给它加一份基酒（威士忌、朗姆、伏特加、金酒都行）和一点酸，它才变成一杯酒。'
@@ -1523,7 +1537,7 @@
        用户看不懂 Brix/TA，所以这里只说“甜 : 酸”和“参考区间”；
        Brix/TA 仍留在数据和文档里，不再端到用户面前。 */
     var balanceInfo = balanceModel(a);
-    var balanceEdge = Math.round(sc.balance) === 100 && balanceInfo.direction !== 'ok';
+    var balanceEdge = sc && Math.round(sc.balance) === 100 && balanceInfo.direction !== 'ok';
     var cwd = a.fd.acid + 0.4 * a.fd.bitter;
     var ratio = cwd > 0.5 ? a.fd.sugar / cwd : 0;
     var load = a.fd.sugar + a.fd.acid;
@@ -1561,22 +1575,23 @@
     /* 酸类 / 菲士的平衡用糖/酸克数算，但用“甜 : 酸”说人话；
        覆盖率不够就不写结论——宁可不显示，也不拿估值装实测。 */
     if (balanceInfo.mode === 'sour') {
-      var bta = a.brix / a.ta;
+      var gramsRatio = a.sugarG / a.acidG;
       var bv = balanceInfo.direction === 'low' ? '偏酸' : (balanceInfo.direction === 'high' ? '偏甜' : '在参考区间');
       if (balanceEdge) bv = '接近参考边界';
-      ratioCap = '甜 : 酸 ≈ ' + bta.toFixed(2) + ' : 1（按糖/酸克数）· '
+      ratioCap = '甜 : 酸 ≈ ' + gramsRatio.toFixed(2) + ' : 1（按糖/酸克数）· '
         + (famNow.id === 'mocktail' ? '无酒精参考' : famNow.name + '参考')
-        + ' 0.68–1.05（中位 0.86）· ' + bv;
+        + ' 6.8–10.5 : 1（中位 8.6 : 1）· ' + bv;
     }
     var dimsOn = DIMS.filter(function (d) { return a.fd[d.k] > 2; }).length;
     /* 每一项都标出它现在的权重——换了评分方案，这些数字会一起变 */
-    var w = sc.weight, pc = function (x) { return Math.round(x * 100) + '%'; };
+    var pc = function (x) { return Math.round(x * 100) + '%'; };
     /* 纯饮模式一根评分条都不留——说了不评分就别再写着"权重 32%" */
     var scoreBars = '';
-    if (!empty && !neat && !single) {
-      scoreBars = bar('平衡', b, '占总分 ' + pc(w.balance) + '　' + ratioCap) +
-        bar('复杂度', cx, '占总分 ' + pc(w.complexity) + '　激活了 ' + dimsOn + ' 种风味') +
-        bar('结构', stru, '占总分 ' + pc(w.structure) + '　'
+    if (scored) {
+      var w = sc.weight;
+      scoreBars = bar('平衡', sc.balance, '占总分 ' + pc(w.balance) + '　' + ratioCap) +
+        bar('复杂度', sc.complexity, '占总分 ' + pc(w.complexity) + '　激活了 ' + dimsOn + ' 种风味') +
+        bar('结构', sc.structure, '占总分 ' + pc(w.structure) + '　'
           + (a.hasIce ? iceLevelOf(state.iceLevel).name
              : (glassOf(state.glass).ice === 'chilled' ? '冰镇·滤掉冰' : '没放冰')) + ' · '
           + (a.hasFizzIng ? '有气泡' : '没有气泡') + ' · ' + glassOf(state.glass).name + ' 液体 '
@@ -1585,7 +1600,7 @@
       if (!a.hasBase)
         scoreBars += '<p class="hint">无酒精：浓度项不计入总分，权重已分给平衡/复杂度/结构。</p>';
       else
-        scoreBars += bar('浓度', st, '占总分 ' + pc(w.strength) + '　' + strengthCaption(a));
+        scoreBars += bar('浓度', sc.strength, '占总分 ' + pc(w.strength) + '　' + strengthCaption(a));
     }
     document.getElementById('subScores').innerHTML = scoreBars;
 
@@ -1594,7 +1609,7 @@
       .filter(function (x) { return x.val > 0.15; })
       .sort(function (x, y) { return y.val - x.val; })
       .slice(0, 3);
-    document.getElementById('resultFlavors').textContent = empty || neat || single ? '' : (tops.length
+    document.getElementById('resultFlavors').textContent = !scored ? '' : (tops.length
       ? '风味估算 · ' + tops.map(function (x) { return x.name; }).join(' · ')
       : '当前风味信号较弱');
     document.getElementById('topFlavor').textContent = tops.length
@@ -1605,7 +1620,7 @@
     var famLine = document.getElementById('famLine');
     if (famLine) {
       var famTxt = '';
-      if (!empty && !single && !neat) {
+      if (scored) {
         var fam = familyOf(a);
         var ruler = (fam.id === 'highball' || fam.id === 'long'
           || fam.id === 'rickey' || fam.id === 'mule') ? '酒体 : 稀释物'
@@ -1639,7 +1654,7 @@
 
     /* 化水容忍度：不参与打分，只告诉你会怎么变，加不加冰由你判断 */
     var dil = dilutionInfo(a);
-    document.getElementById('diluteBox').innerHTML = empty ? '' :
+    document.getElementById('diluteBox').innerHTML = !a.liquid ? '' :
       '<div class="dil-title">预计化水　' + (dil.level ? '<b class="dil-'
         + (dil.level === '高' ? 'hi' : dil.level === '中' ? 'mid' : 'lo') + '">容忍度 ' + dil.level + '</b>　' : '')
       + '<span class="dil-num">' + esc(dil.short) + '</span>'
@@ -4852,11 +4867,11 @@
 
     /* 右栏：风味图 + 杯型/度数 */
     var rcx = 780, rcy = y + 250;
-    drawShareRadar(g, rcx, rcy, 130, s.dims || []);
+    if (s.abv != null) drawShareRadar(g, rcx, rcy, 130, s.dims || []);
     g.fillStyle = SHARE_C.muted; g.font = '400 30px ' + SHARE_FONT;
     g.textAlign = 'center';
     g.fillText(s.glass || '', rcx, rcy + 232);
-    g.fillText('预估 ' + Math.round(s.abv || 0) + '% vol', rcx, rcy + 274);
+    g.fillText(s.abv == null ? '备料中 · 尚无液体' : '预估 ' + displayAbv(s.abv) + '% vol', rcx, rcy + 274);
     g.textAlign = 'left';
 
     /* 做法：整宽放在两栏下面 */
@@ -4991,7 +5006,7 @@
       note: state.recipeTip || '',
       keep: keepHintOf(items.map(function (x) { return x.id; })),
       glass: glassOf(state.glass).name,
-      abv: a.abv,
+      abv: a.liquid ? a.abv : null,
       dims: DIMS.map(function (x) { return clamp(a.fd[x.k] / x.ref, 0, 1); }),
       code: makeRecipeCode()
     };
@@ -5130,6 +5145,8 @@
     },
     scores: function () {
       var a = analyze(), sc = totalScore(a);
+      if (!sc) return { balance: null, strength: null, structure: null, complexity: null,
+                        total: null, abv: 0, liquid: 0 };
       return { balance: +sc.balance.toFixed(1), strength: +sc.strength.toFixed(1),
                structure: +sc.structure.toFixed(1), complexity: +sc.complexity.toFixed(1),
                total: +sc.total.toFixed(1),

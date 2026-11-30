@@ -465,8 +465,9 @@ var INGREDIENTS = [
   { id:'oleo', cat:'sweet', name:'糖渍柠檬皮（皮油糖浆）', unit:'ml', mlu:1, def:15, step:5, abv:0, src:'rt',
     f:{sugar:8,acid:0.5,bitter:0.5,booze:0,fruit:5,spice:7,fizz:0,body:1},
     note:'把本来要扔的柠檬皮切条拌白糖，腌 6-12 小时，糖会把皮里的香油逼出来。滤掉皮就是香气最浓的糖浆，做完冷藏。' },
-  { id:'sugar_cube', cat:'sweet', name:'方糖 / 白砂糖', unit:'块', mlu:0, def:1, step:1, abv:0, src:'rt',
-    f:{sugar:7,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:0},
+  { id:'sugar_cube', cat:'sweet', name:'方糖 / 白砂糖', unit:'块', mlu:0, sugarGPerUnit:4, def:1, step:1, abv:0, src:'rt',
+    /* 与白糖浆按相同糖量校准：15 ml 糖浆估算含糖 7.5 g，甜感 9；4 g 对应 4.8。 */
+    f:{sugar:4.8,acid:0,bitter:0,booze:0,fruit:0,spice:0,fizz:0,body:0},
     note:'配几滴水慢慢压碎，就是古典最原始的做法。1 块约 4g 白砂糖，约等于 10ml 1:1 糖浆；替 15ml 糖浆用 1.5 块，方糖不带水，体积会少约 10ml。' },
   { id:'coke', cat:'mixer', name:'可乐', unit:'ml', mlu:1, def:90, step:5, abv:0, src:'near',
     f:{sugar:9,acid:2,bitter:0,booze:0,fruit:0,spice:2,fizz:5,body:1},

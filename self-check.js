@@ -1116,6 +1116,48 @@ console.log('\n--- 三种模式 ---');
   B.load([]);
 })();
 
+/* 小份量、按块加糖、只备好固体时，都走工作台的实际装杯入口。 */
+(function () {
+  Object.assign(B.state, { glass: 'shot', iceLevel: 'none', method: 'build', scheme: 'balanced', taste: 'normal' });
+  const small = B.load([['bourbon', 5], ['soda', 10]]);
+  if (small.abv !== 13.3 || B.familyOf(B.analyze()).id !== 'highball' ||
+      /没有酒精|无酒精/.test(els.advice.innerHTML + els.subScores.innerHTML))
+    bad('小杯', '含酒精的小份高球被说成无酒精');
+  const large = B.load([['bourbon', 10], ['soda', 20]]);
+  if (small.total !== large.total) bad('小杯', '同比例无冰兑和高球仅因份量变了分数');
+  B.load([['soda', 180], ['orange_bitters', 1]]);
+  if (/0\.0<small>%/.test(els.glassSummary.innerHTML) || !B.analyze().hasBase)
+    bad('小杯', '一滴含酒精苦精的酒精度被显示为零');
+  B.load([['bourbon', 5]]);
+  if (!B.analyze().neatPour || !els.resultScore.hidden) bad('小杯', '5ml 波本应是纯饮');
+
+  const base = [['havana3', 60], ['lime', 20]];
+  B.load(base);
+  const initial = B.analyze();
+  let oneCubeBalance;
+  for (const cubes of [0.5, 1, 2, 3]) {
+    const score = B.load([...base, ['sugar_cube', cubes]]);
+    const a = B.analyze();
+    if (cubes === 1) oneCubeBalance = score.balance;
+    if (cubes === 2 && score.balance <= oneCubeBalance)
+      bad('方糖', '从偏酸调进糖酸参考范围，平衡分反而没有改善');
+    if (Math.abs(a.sugarG - initial.sugarG - 4 * cubes) > 0.00001 || a.liquid !== initial.liquid ||
+        !els.subScores.innerHTML.includes((a.sugarG / a.acidG).toFixed(2) + ' : 1（按糖/酸克数）'))
+      bad('方糖', cubes + ' 块的糖克数、糖酸比或液量不对');
+  }
+
+  const solids = [['mint', 2], ['sugar_cube', 1]];
+  for (const items of [solids, [...solids, ['soda', 60]], solids]) {
+    const score = B.load(items);
+    const dry = items === solids;
+    if (els.resultScore.hidden !== dry || (score.total === null) !== dry ||
+        Boolean(els.subScores.innerHTML) === dry || /尚无液体/.test(els.verdictTitle.textContent) !== dry ||
+        (B.share.specFromCup().abv === null) !== dry)
+      bad('备料', '加入或移除液体后，评分状态不正确');
+  }
+  B.load([]);
+})();
+
 /* ---- 酒精度：纯饮必须等于原瓶度数 ---- */
 console.log('\n--- 酒精度 ---');
 (function () {
@@ -3396,7 +3438,7 @@ console.log('\n--- 物量化（°Bx / 可滴定酸 g/L）---');
   /* 界面：覆盖率够就说人话“甜 : 酸 + 参考区间”，不端 Brix/TA */
   run([['bourbon', 45], ['lemon', 20], ['syrup', 15]], 'rocks', 'full');
   const cap = els['subScores'].innerHTML;
-  const okShow = cap.indexOf('甜 : 酸') >= 0 && cap.indexOf('参考 0.68–1.05') >= 0
+  const okShow = cap.indexOf('甜 : 酸') >= 0 && cap.indexOf('参考 6.8–10.5') >= 0
     && cap.indexOf('Brix/TA') < 0;
   console.log('  ' + (okShow ? '✅' : '❌') + ' 平衡那一条下面写的是甜:酸和参考区间，不是 Brix/TA');
   if (!okShow) bad('物量化', '界面上没换成甜:酸/参考区间');
@@ -3436,8 +3478,8 @@ console.log('\n--- 物量化（°Bx / 可滴定酸 g/L）---');
 
   const capSour = els['subScores'].innerHTML;
   const okSourCap = capSour.indexOf('甜 : 酸') >= 0 && capSour.indexOf('酸类参考') >= 0
-    && capSour.indexOf('0.86') >= 0 && capSour.indexOf('Brix/TA') < 0;
-  console.log('  ' + (okSourCap ? '✅' : '❌') + ' 酸类的平衡说明写的是甜:酸、酸类参考和 0.86 中位');
+    && capSour.indexOf('8.6') >= 0 && capSour.indexOf('Brix/TA') < 0;
+  console.log('  ' + (okSourCap ? '✅' : '❌') + ' 酸类的平衡说明写的是甜:酸、酸类质量比参考和 8.6 中位');
   if (!okSourCap) bad('物量化', '酸类的平衡说明没换过来');
 
   /* 数据覆盖不够时退回旧判据（不显示“按糖/酸克数”的结论） */
