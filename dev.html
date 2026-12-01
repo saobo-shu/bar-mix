@@ -146,7 +146,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
             <li>点<b>材料名那一行</b>会展开完整说明：风味、在哪买、没冰箱能放多久。</li>
             <li>只有一瓶基酒也没关系——先倒进去，再用右上角的 <b>「换基酒」</b> 换成你手上那瓶。</li>
             <li>想把这一杯发给朋友：点右上角 <b>「配方码」</b>——点一下就把这杯变成一串码复制好了。朋友打开同一页、把码粘进同一格，就能装出一模一样的一杯
-              （材料、分量、杯型、冰量、做法都会跟过来；<b>口味和评分方案</b>是你自己的设置，不跟着码走）。</li>
+              （材料、分量、瓶身度数、材料温度、杯型、冰量和做法都会跟过来；<b>口味和评分方案</b>是你自己的设置，不跟着码走）。</li>
           </ul>
         </div>
       </details>
@@ -172,7 +172,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>杯型、口味、冰量、做法和评分（都在「调制设置」）</summary>
         <div class="body">
           <ul>
-            <li><b>口味</b>（清淡 / 标准 / 浓烈）：决定"多少度才算正好"。它只管<b>浓度</b>这一项，不影响别的。</li>
+            <li><b>口味</b>（清淡 / 标准 / 浓烈）：决定"多少度才算正好"。手动选择后会记住，之后打开配方也按你的口味评浓度。点「跟随配方」可恢复自动选档。</li>
             <li><b>冰量</b>（满冰 / 半杯冰 / 不加冰）：决定能倒多少液体、以及冰能化出多少水。</li>
             <li><b>做法</b>（兑和 Build / 搅拌 Stir / 摇和 Shake）：决定准备时加多少水——兑和不加水，搅拌约 20%，摇和约 25%。</li>
             <li><b>评分</b>（五套权重方案）：不管选哪套，<b>平衡度永远是权重最大的那一项</b>。</li>
@@ -186,8 +186,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
           <ul>
             <li><b>④ 手边有什么</b>：和材料库一样按分类翻，点一下卡片就是"我有这个"（再点取消）。
               它会按"还缺几样"告诉你现在能调什么，点一条配方就装进杯子，缺的那几样会写在名字下面。</li>
-        <li><b>酒单</b> 里点一杯，再点右下角 <b>「装进杯子」</b>：材料、杯型、冰量、做法、口味会一起装好，就像有人替你摆好了——
-        点干马天尼会自动切到「浓烈」，因为它 35 度，本来就不该用「标准」去量。改两下就是你的版本。</li>
+        <li><b>酒单</b> 里点一杯，再点右下角 <b>「装进杯子」</b>：材料、杯型、冰量和做法会一起装好。跟随配方时，干马天尼会选「浓烈」；如果你选过「清淡」，它仍按清淡口味评浓度。</li>
             <li>点右上角 <b>「换基酒」</b>：把配方里写的酒换成你手上那瓶，比例不用重算。</li>
           </ul>
         </div>
@@ -257,6 +256,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>风味与评分明细</summary>
         <p class="v-text" id="verdictText"></p>
         <p class="top-flavor" id="topFlavor"></p>
+        <p class="hint">甜、酸和酒感按出杯液量估算，含调制和融冰带入的水。其余风味按原料特征估算。</p>
         <p class="famline" id="famLine"></p>
         <div class="subs" id="subScores"></div>
         <div class="dilute" id="diluteBox"></div>
@@ -266,6 +266,7 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <summary>杯量与稀释</summary>
         <div class="stats" id="stats"></div>
         <p class="hint glassnote" id="glassNote"></p>
+        <p class="hint">pH 按原料参考酸度和稀释量粗估，缺少数据的原料按默认值计算。实际酸度还受品牌、成熟度和混合比例影响。</p>
         <div class="mixbar" id="mixBar"></div>
       </details>
     </div>
@@ -520,9 +521,9 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
         <div class="body">
           加了奶的酒起絮，有两个完全不同的原因，混在一起想就会搞错：
           <ul>
-            <li><b>① 酸把 pH 压得太低。</b>牛奶蛋白在 pH 低于 5 左右开始析出。柠檬汁 pH 只有 2.2，所以在 100ml 牛奶里加 10ml 柠檬就足以让整杯起絮。杯子面板上那个<b>「预估 pH」</b>就是干这个用的——低于 5.0 而且有奶，右边会直接警告你。</li>
-            <li><b>② 蛋白酶，跟 pH 完全无关。</b>菠萝里的<b>菠萝蛋白酶</b>、生姜里的生姜蛋白酶、木瓜、猕猴桃、无花果都有。它们会把奶类蛋白和椰浆的乳化结构直接拆开——所以椰林飘香（菠萝汁 + 椰浆）倒下去那一刻就可能分层，而它的 pH 其实不算极低。加酒会加快这个过程。</li>
-            <li><b>常见误判：</b>养乐多、可尔必思喝起来很酸，但它们本身就是稳定发酵体系，加柠檬、加奶都没问题。判断标准不是"酸不酸"，是 pH 和有没有酶。</li>
+            <li><b>酸度。</b>柑橘汁与奶类混合时，酸可能使奶蛋白起絮。面板按原料参考值粗估 pH，成品的实际数值需要测量。</li>
+            <li><b>原料处理方式。</b>鲜菠萝等原料中的蛋白酶也会影响质地。鲜榨、加热处理过的果汁和不同品牌的奶料，混合表现可能不同。</li>
+            <li><b>先试一小份。</b>用手头的材料按原比例试混，观察有无颗粒或分层，再决定是否调一整杯。</li>
             <li><b>救法：</b>菠萝汁<b>煮开一分钟</b>把酶灭活、放凉再用；或者直接买<b>罐装 / 超高温灭菌</b>的果汁，工厂已经灭过酶了。这也是为什么酒吧的椰林飘香能稳定出品，而家里用鲜榨菠萝汁经常翻车。</li>
           </ul>
         </div>
@@ -640,14 +641,14 @@ if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '')
       <b>配方码</b>
       <button type="button" class="ghost" id="codeClose" data-code-close="1">关闭</button>
     </div>
-    <p class="hint">这串字就是你这一杯：材料、分量、杯型、冰量、做法。发给朋友，他打开这一页、粘到下面那格，就能装出一模一样的；也可以点「复制链接」，发一个打开就是这杯的网址。</p>
+    <p class="hint">配方码记录材料和分量、瓶身度数、材料温度，以及杯型、冰量和做法。朋友可以粘贴配方码，也可以直接打开你复制的链接。</p>
     <input type="text" id="codeOut" class="codefield" readonly aria-label="这一杯的配方码">
     <div class="coderow">
       <button type="button" class="ghost" id="codeCopy">再复制一次</button>
       <button type="button" class="ghost" id="codeLink">复制链接</button>
     </div>
     <p class="hint">收到别人的码？粘到这里：</p>
-    <input type="text" id="codeIn" class="codefield" placeholder="把配方码粘进来（BM1- 开头那一串）" aria-label="粘贴配方码">
+    <input type="text" id="codeIn" class="codefield" placeholder="把配方码粘进来（支持 BM1 和 BM2）" aria-label="粘贴配方码">
     <div class="coderow">
       <button type="button" class="ghost" id="codeLoad">装进杯子</button>
     </div>

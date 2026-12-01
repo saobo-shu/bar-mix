@@ -31,7 +31,7 @@
   function isBase(g) { return !!BASE_CATS[g.cat]; }
   /* 这瓶酒实际用的度数：用户改过就用他改的 */
   function abvOf(g) {
-    var v = state.abv[g.id];
+    var v = bottleSettings(g, 'abv')[g.id];
     return (typeof v === 'number' && v >= 0 && v <= 80) ? v : g.abv;
   }
 
@@ -71,6 +71,7 @@
       /* 用户自己改过的酒精度（id → 度数）。装瓶度数分国家版本，
          以手上那瓶为准，所以允许覆盖。 */
       abv: {},
+      sharedBottles: null,
       /* 杯子里哪几行说明展开了（点一下切换） */
       open: {},
       /* 酒单详情里两张来源卡片（BoyanSHI 参考本 / IBA 官方）是展开还是收起。
@@ -164,7 +165,7 @@
     /* 物量化：糖（g）、可滴定酸（g），以及"有多少体积来自有来源的数值" */
     var useTasteEstimate = false;
     var sugarG = 0, acidG = 0, chemMl = 0, chemCoveredMl = 0;
-    var acidLoad = 0, enzymes = [], dairyName = '';
+    var acidLoad = 0, hasPhData = false, enzymes = [], dairyName = '';
     /* 每样材料的温度，用来算冰化掉多少（见 meltFrom） */
     var parts = [], tempMix = { frozen: 0, cold: 0, room: 0, hot: 0 };
     /* 带气的材料不能进摇壶，所以摇和/搅拌的稀释只算"能摇的那部分" */
@@ -182,7 +183,10 @@
       if (ml > 0) liquid += ml;
       if (ml > 0 && (g.f.fizz || 0) < GAS_MIN) shakableMl += ml;
       if (ml > 0 && (g.f.fizz || 0) >= GAS_MIN && fizzNames.indexOf(g.name) < 0) fizzNames.push(g.name);
-      if (ml > 0) acidLoad += ml * acidPerMl(phOf(g));
+      if (ml > 0) {
+        acidLoad += ml * acidPerMl(phOf(g));
+        if (PH[g.id] !== undefined) hasPhData = true;
+      }
       if (g.abv) alcoholMl += ml * abvOf(g) / 100;
       if (g.abv && ml * abvOf(g) > baseAlc) { baseAlc = ml * abvOf(g); baseG = g; }
       if (g.ice) hasIce = true;
@@ -322,6 +326,11 @@
     var den = liquid > 0 ? 120 / liquid : 0;
     var fd = {};
     DIMS.forEach(function (d) { fd[d.k] = f[d.k] * den; });
+    // 出杯风味图按最终杯量折算甜、酸和酒感。其他轴仍描述原料特征。
+    var servedFlavor = Object.assign({}, fd);
+    ['sugar', 'acid', 'booze'].forEach(function (key) {
+      servedFlavor[key] = finalVol ? f[key] * 120 / finalVol : 0;
+    });
     /* 有没有酒精看实际酒精量，而不是看它是不是"基酒"分类——
        金巴利、君度这类利口酒当主角时，同样是一杯酒 */
     // hasBase 是保留给现有调用方的含酒精标识。
@@ -337,8 +346,8 @@
       sodaMl: sodaMl, gingerMl: gingerMl,
       coffeeMl: coffeeMl,
       sugarG: sugarG, acidG: acidG, brix: brix, ta: taG, chemCoverage: chemCoverage, useTasteEstimate: useTasteEstimate,
-      ph: ph, acidLoad: acidLoad, enzymes: enzymes, dairyName: dairyName, taste: state.taste,
-      fd: fd, nOthers: nOthers,
+      ph: ph, hasPhData: hasPhData, acidLoad: acidLoad, enzymes: enzymes, dairyName: dairyName, taste: state.taste,
+      fd: fd, servedFlavor: servedFlavor, nOthers: nOthers,
       /* 温度那条线的产物：杯里有多少克冰、倒进去就化了多少水、
          以及"如果材料全是常温的"会化多少（用来对比，不参与打分） */
       iceMass: iceMass, meltIce: meltIce, meltRoom: meltRoom, tempMix: tempMix,
@@ -616,9 +625,19 @@
     for (var i = 0; i < TEMPS.length; i++) if (TEMPS[i].id === id) return TEMPS[i];
     return TEMPS[2];
   }
+  // 新码只覆盖这一杯里记录的材料，下次开配方仍用自己的瓶子。
+  function bottleSettings(g, key) {
+    var shared = state.sharedBottles;
+    return shared && shared.ids.has(g.id) ? shared[key] : state[key];
+  }
+  function defaultTemp(g) { return TEMP[g.id] || TEMP_DEFAULT[g.cat] || 'room'; }
+  function tempCycle(g) {
+    if (TEMP_FIXED[g.id]) return ['hot', 'room'];
+    return TEMP[g.id] === 'hot' ? ['hot', 'room', 'cold', 'frozen'] : TEMP_CYCLE;
+  }
   function tempIdOf(g) {
     if (g.cat === 'ice') return 'frozen';
-    return state.temps[g.id] || TEMP[g.id] || TEMP_DEFAULT[g.cat] || 'room';
+    return bottleSettings(g, 'temps')[g.id] || defaultTemp(g);
   }
   function tempOf(g) { return tempInfo(tempIdOf(g)); }
   function isHotIng(g) { return tempIdOf(g) === 'hot'; }
@@ -724,8 +743,9 @@
   function strengthCaption(a) {
     if (!a.hasBase) return '无酒精 · 不计浓度';
     var t = tasteBand(a.taste);
-    var pos = a.abv < t.lo ? '比你的偏淡区间还低' : (a.abv > t.hi ? '比你的浓烈区间还高' : '落在你的合适区间里');
-    return '你的口味：' + t.name + '（' + t.lo + '-' + t.hi + '%）· 你这杯 ' + displayAbv(a.abv) + '%　' + pos;
+    var pos = a.abv < t.lo ? '低于所选区间' : (a.abv > t.hi ? '高于所选区间' : '落在所选区间里');
+    var band = tasteBand(tasteForAbv(a.abv));
+    return (preferredTaste ? '按出杯度数属「' + band.name + '」档 · 你的口味：' : '配方口味：') + t.name + '（' + t.lo + '-' + t.hi + '%）· 你这杯 ' + displayAbv(a.abv) + '%　' + pos;
   }
 
   /* 给结构那一栏用的一句话：材料到底够不够冰 */
@@ -964,10 +984,10 @@
     /* 结块看的是 pH 和蛋白酶，不是"酸味强不强" */
     if (a.dairyFat && a.enzymes.length)
       add(99, 'warn', '⚠️ ' + a.dairyName + ' 遇到' + a.enzymes.join('、') + '，可能结块或分层。'
-        + '果汁的处理方式会影响结果。可以先取少量按原比例混合，观察质地再调整杯。');
+        + '果汁的处理方式会影响结果。可以先取少量按原比例混合，观察质地后再决定是否整杯调制。');
     else if (a.dairyFat && a.ph < 5.0 && !a.isHot)
-      add(97, 'warn', '⚠️ 这杯的 pH 估计约 ' + a.ph.toFixed(1) + '，' + a.dairyName
-        + ' 可能结块或分层。可以先取少量按原比例混合，观察质地再调整杯。');
+      add(97, 'warn', '⚠️ 按原料酸度粗估，这杯偏酸，' + a.dairyName
+        + ' 可能结块或分层。可以先取少量按原比例混合，观察质地后再决定是否整杯调制。');
 
     /* 兑和且杯中无冰时，温度仍取决于材料。搅拌后滤冰是另一种情况。 */
     if (state.method === 'build' && !a.hasIce && !a.isHot && a.abv > 12)
@@ -1473,7 +1493,7 @@
 
   function renderResult() {
     var a = analyze();
-    var v = DIMS.map(function (d) { return clamp(a.fd[d.k] / d.ref, 0, 1); });
+    var v = DIMS.map(function (d) { return clamp(a.servedFlavor[d.k] / d.ref, 0, 1); });
     var empty = state.cup.size === 0;
     if (!empty) drawRadar(v);
 
@@ -1511,7 +1531,7 @@
     document.getElementById('stats').innerHTML =
       statBox('预估酒精度', !a.liquid ? '--' : displayAbv(a.abv) + '%') +
       statBox('总液量', empty ? '--' : Math.round(a.finalVol) + 'ml') +
-      statBox('预估 pH', !a.liquid ? '--' : a.ph.toFixed(1)) +
+      statBox('pH 粗估', !a.liquid ? '--' : (!a.hasPhData ? '资料不足' : phRange(a.ph))) +
       statBox('材料', empty ? '--' : a.nItems + ' 样');
 
     /* 评分区 */
@@ -1712,6 +1732,10 @@
     }
   }
 
+  function phRange(ph) {
+    var low = Math.min(6, Math.floor(ph));
+    return '约 ' + low + '–' + (low + 1);
+  }
   function statBox(label, val) {
     return '<div class="stat"><span class="st-l">' + label + '</span><span class="st-v">' + val + '</span></div>';
   }
@@ -2523,7 +2547,7 @@
       ? (/无冰/.test(r.ice || '') ? 'none' : 'full') : 'none';
     state.method = methodFromRef(r.method);
     var ra0 = analyze();
-    state.taste = tasteForAbv(ra0.abv);
+    state.taste = preferredTaste || tasteForAbv(ra0.abv);
     /* 记下这杯原本属于哪个家族——用户加了苏打水之后要能说"换家族了" */
     state.recipeFamily = familyOf(ra0).id;
     state.recipeName = recipeName(r);
@@ -2584,10 +2608,10 @@
   /* 酒单卡片/筛选用的是"标准配方"的统计，不该受你当前改过的
      瓶子度数、材料温度、手边勾选影响；算的时候临时清空这三样。 */
   function withDefaultBottles(fn) {
-    var have = state.have, abv = state.abv, temps = state.temps;
-    state.have = {}; state.abv = {}; state.temps = {};
+    var have = state.have, abv = state.abv, temps = state.temps, shared = state.sharedBottles;
+    state.have = {}; state.abv = {}; state.temps = {}; state.sharedBottles = null;
     try { return fn(); }
-    finally { state.have = have; state.abv = abv; state.temps = temps; }
+    finally { state.have = have; state.abv = abv; state.temps = temps; state.sharedBottles = shared; }
   }
 
   function refStat(i) {
@@ -2627,7 +2651,7 @@
       abv: a.abv, sugar: a.fd.sugar, acid: a.fd.acid, fizz: a.fd.fizz, bitter: a.fd.bitter,
       body: a.fd.body, fruit: a.fd.fruit, spice: a.fd.spice,
       bubbly: a.hasFizzIng,        /* 杯里到底有没有带气的材料（跟气泡分是两回事） */
-      dims: a.fd,                  /* 风味八维的原始值（分享卡要画雷达图） */
+      dims: a.servedFlavor,                  /* 风味八维的原始值（分享卡要画雷达图） */
       fams: Object.keys(fams)
     };
     return REF_STAT[i];
@@ -2650,7 +2674,7 @@
     });
     state.cup = keep.cup; state.glass = keep.glass;
     state.iceLevel = keep.ice; state.method = keep.method;
-    return (PRESET_STAT[p.name] = { family: familyOf(a), abv: a.abv, dims: a.fd });
+    return (PRESET_STAT[p.name] = { family: familyOf(a), abv: a.abv, dims: a.servedFlavor });
   }
 
   /* 每个家族在酒单里有多少杯（跟筛选口径一致：有本站配比就按本站配比算）。
@@ -3361,7 +3385,7 @@
     state.iceLevel = glassOf(state.glass).ice === 'inglass' ? 'full' : 'none';
     state.method = PRESET_METHOD[p.name] || 'build';
     var a = analyze();
-    state.taste = tasteForAbv(a.abv);
+    state.taste = preferredTaste || tasteForAbv(a.abv);
     state.recipeFamily = familyOf(a).id;
     state.recipeName = p.name; state.recipeSub = p.sub; state.recipeTip = p.tip || '';
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
@@ -3379,7 +3403,9 @@
     if (m.glass) state.glass = m.glass;
     if (m.ice) state.iceLevel = m.ice;
     if (m.method) state.method = m.method;
-    if (m.taste) state.taste = m.taste;
+    var saved = m.code && parseRecipeCode(m.code, true);
+    if (saved && saved.ok) state.sharedBottles = saved.bottles;
+    state.taste = preferredTaste || m.taste || tasteForAbv(analyze().abv);
     state.recipeName = m.name; state.recipeSub = '我的特调';
     renderCup(); renderResult(); renderLib(); renderGlassPick(); renderIcePick();
     renderMethodPick(); renderTastePick();
@@ -3412,7 +3438,7 @@
     var guess = state.recipeName || ('我的特调 ' + (myRecipes.length + 1));
     name = String(name).trim() || guess;
     myRecipes.push({
-      name: name,
+      name: name, code: makeRecipeCode(),
       items: Array.from(state.cup),
       glass: state.glass, ice: state.iceLevel, method: state.method, taste: state.taste
     });
@@ -3454,7 +3480,7 @@
       return '<button type="button" class="gchip' + (t.id === state.taste ? ' on' : '') +
         '" data-taste="' + t.id + '" title="' + esc(t.lo + '-' + t.hi + '%　' + t.note) + '">'
         + esc(t.name) + '</button>';
-    }).join('');
+    }).join('') + (preferredTaste ? '<button type="button" class="gchip" data-taste="auto">跟随配方</button>' : '');
   }
 
   function renderSchemePick() {
@@ -3545,6 +3571,7 @@
 
   /* 整杯替换时，上一杯的配方、展开项和撤销操作一起失效。 */
   function beginCupReplacement() {
+    state.sharedBottles = null;
     state.cup.clear();
     forgetRecipe();
     state.open = {};
@@ -3797,13 +3824,12 @@
       if (tg && hasTemp(tg)) {
         /* 默认是"热"的材料（现冲咖啡）走四档循环：热 → 常温 → 冷藏 → 冷冻。
            热水除外，它只在水温和常温之间换。 */
-        var cyc = TEMP_FIXED[tg.id] ? ['hot', 'room']
-          : (TEMP[tg.id] === 'hot' ? ['hot', 'room', 'cold', 'frozen'] : TEMP_CYCLE);
+        var cyc = tempCycle(tg);
         var now = tempIdOf(tg), at = cyc.indexOf(now);
         var next = cyc[(at + 1) % cyc.length];
-        var fallback = TEMP[tg.id] || TEMP_DEFAULT[tg.cat] || 'room';
-        if (next === fallback) delete state.temps[tg.id];
-        else state.temps[tg.id] = next;
+        var fallback = defaultTemp(tg), temps = bottleSettings(tg, 'temps');
+        if (next === fallback) delete temps[tg.id];
+        else temps[tg.id] = next;
         renderCup(); renderResult();
       }
       return;
@@ -3833,12 +3859,12 @@
           + '看瓶身写的那行字，例如 47.3 或 50.5。\n'
           + '留空、填 0，或者填一个不像度数的数字 → 恢复默认的 ' + ga.abv + '%。', curAbv);
         if (input !== null) {
-          var num = parseFloat(input);
+          var num = parseFloat(input), bottles = bottleSettings(ga, 'abv');
           if (isFinite(num) && num > 0 && num <= 80) {
-            if (Math.abs(num - ga.abv) < 0.05) delete state.abv[ga.id];
-            else state.abv[ga.id] = num;
+            if (Math.abs(num - ga.abv) < 0.05) delete bottles[ga.id];
+            else bottles[ga.id] = num;
           } else {
-            delete state.abv[ga.id];      /* 输错了就恢复默认，别把页面卡在一个坏值上 */
+            delete bottles[ga.id];      /* 输错了就恢复默认，别把页面卡在一个坏值上 */
           }
           renderCup(); renderResult();
         }
@@ -3894,7 +3920,9 @@
     }
 
     if (t.dataset.taste) {
-      state.taste = t.dataset.taste;
+      preferredTaste = t.dataset.taste === 'auto' ? '' : tasteBand(t.dataset.taste).id;
+      storeSet('barmix.preferredTaste', preferredTaste);
+      state.taste = preferredTaste || (state.cup.size ? tasteForAbv(analyze().abv) : 'normal');
       renderTastePick(); renderResult();
       return;
     }
@@ -3916,7 +3944,7 @@
   function clearCupWithUndo() {
     if (!state.cup.size) return;
     var snap = {
-      cup: Array.from(state.cup),
+      cup: Array.from(state.cup), sharedBottles: state.sharedBottles,
       glass: state.glass, ice: state.iceLevel, method: state.method, taste: state.taste,
       open: Object.assign({}, state.open),
       recipeName: state.recipeName, recipeSub: state.recipeSub, recipeTip: state.recipeTip,
@@ -3924,6 +3952,7 @@
       recipeFamily: state.recipeFamily
     };
     state.cup.clear();
+    state.sharedBottles = null;
     state.open = {};
     forgetRecipe();
     renderCup(); renderResult(); renderLib();
@@ -3931,7 +3960,8 @@
       state.cup.clear();
       snap.cup.forEach(function (it) { state.cup.set(it[0], it[1]); });
       state.glass = snap.glass; state.iceLevel = snap.ice; state.method = snap.method;
-      state.taste = snap.taste; state.open = snap.open;
+      state.taste = preferredTaste || snap.taste; state.open = snap.open;
+      state.sharedBottles = snap.sharedBottles;
       state.recipeName = snap.recipeName; state.recipeSub = snap.recipeSub; state.recipeTip = snap.recipeTip;
       state.refMiss = snap.refMiss; state.refNotStocked = snap.refNotStocked;
       state.recipeFamily = snap.recipeFamily;
@@ -4487,17 +4517,14 @@
   /* ---------------------------------------------------------
      配方码：一串文字带走一整杯
 
-     BM1-<杯子>-<冰量>-<做法>-<材料>.<量>-<材料>.<量>…
-     例：BM1-icecup-full-shake-tanqueray.45-tonic.150-lime.10
-
-     只带"这杯是什么"：材料、分量、杯型、冰量、做法。
-     口味、评分方案、材料温度、酒精度都不带——那是你自己的设置，和你瓶子上印的数。
+     BM2 的每个材料可带 ~a瓶身度数、~t温度，省略时使用标准瓶身和温度。
+     BM1 旧码沿用接收者的材料设置。两个版本都由接收者选择口味和评分方案。
      材料名（id）里只有小写字母、数字和下划线，所以用「.」隔开 id 和用量、
      用「-」隔开每一样材料，整串都是网址里能直接用的字符，粘到哪都不会坏。
      --------------------------------------------------------- */
-  var CODE_VER = 'BM1';
+  var CODE_VER = 'BM2';
   /* 先取出聊天或链接里的整个候选码，再校验各段。保留 /、+ 等字符以便拒绝坏用量。 */
-  var CODE_RE = /BM1-(?:[^\s&?#<>"'()[\]{},:;!，。！？、；：“”‘’（）【】《》「」『』]|,(?=\d))*/;
+  var CODE_RE = /BM[12]-(?:[^\s&?#<>"'()[\]{},:;!，。！？、；：“”‘’（）【】《》「」『』]|,(?=\d))*/;
 
   function makeRecipeCode() {
     var items = [];
@@ -4511,7 +4538,10 @@
     (items || []).forEach(function (it) {
       var id = it[0], amt = it[1];
       if (!BY_ID[id] || !(amt > 0)) return;
-      parts.push(id + '.' + (Math.round(amt * 100) / 100));
+      var g = BY_ID[id], part = id + '.' + (Math.round(amt * 100) / 100);
+      if (g.abv && abvOf(g) !== g.abv) part += '~a' + abvOf(g).toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 21 });
+      if (hasTemp(g) && tempIdOf(g) !== defaultTemp(g)) part += '~t' + tempIdOf(g);
+      parts.push(part);
     });
     if (!parts.length) return '';
     return [CODE_VER, glass, ice, method].concat(parts).join('-');
@@ -4553,7 +4583,7 @@
      材料不认识就跳过，但会在 missing 里报出来，让用户知道少了什么。 */
   function parseRecipeCode(txt, exact) {
     var input = String(txt || '').trim();
-    var m = exact ? /^BM1-\S*$/.exec(input) : input.match(CODE_RE);
+    var m = exact ? /^BM[12]-\S*$/.exec(input) : input.match(CODE_RE);
     if (!m) return { ok: false, why: '这看着不是配方码' };
     var f = m[0].split('-');
     if (f.length < 5) return { ok: false, why: '配方码不完整' };
@@ -4565,18 +4595,38 @@
     if (!METHODS.some(function (x) { return x.id === method; }))
       return { ok: false, why: '做法认不出来：' + method };
     var cup = [], missing = [];
+    var bottles = f[0] === 'BM2' ? { ids: new Set(), abv: {}, temps: {} } : null;
     for (var i = 4; i < f.length; i++) {
       var dot = f[i].indexOf('.');
       var id = f[i].slice(0, dot), amountText = f[i].slice(dot + 1);
       if (dot <= 0 || !/^[A-Za-z0-9_]+$/.test(id)) return { ok: false, why: '材料写坏了：' + f[i] };
+      var settings;
+      if (bottles) {
+        settings = /^(\d+(?:\.\d+)?)(?:~a(\d+(?:\.\d+)?))?(?:~t(frozen|cold|room|hot))?$/.exec(amountText);
+        if (!settings) return { ok: false, why: '材料用量或设置写坏了：' + f[i] };
+        amountText = settings[1];
+      }
       var amt = Number(amountText);
       if (!/^\d+(?:\.\d+)?$/.test(amountText) || !(amt > 0 && amt <= 2000))
         return { ok: false, why: '用量不像话：' + f[i] };
       if (!Object.prototype.hasOwnProperty.call(BY_ID, id)) { missing.push(id); continue; }
+      if (bottles) {
+        var g = BY_ID[id];
+        bottles.ids.add(id);
+        if (settings[2]) {
+          var abv = Number(settings[2]);
+          if (!g.abv || !(abv > 0 && abv <= 80)) return { ok: false, why: '瓶身度数不合适：' + id };
+          bottles.abv[id] = abv;
+        }
+        if (settings[3]) {
+          if (!hasTemp(g) || tempCycle(g).indexOf(settings[3]) < 0) return { ok: false, why: '材料温度不合适：' + id };
+          bottles.temps[id] = settings[3];
+        }
+      }
       cup.push([id, amt]);
     }
     if (!cup.length) return { ok: false, why: '这个码里没有本库认识的材料' };
-    return { ok: true, cup: cup, glass: glass, ice: ice, method: method, missing: missing };
+    return { ok: true, cup: cup, glass: glass, ice: ice, method: method, missing: missing, bottles: bottles };
   }
 
   /* 装进杯子：整杯替换，并把页面切到调酒台 */
@@ -4588,6 +4638,8 @@
     state.glass = p.glass;
     state.iceLevel = p.ice;
     state.method = p.method;
+    state.sharedBottles = p.bottles;
+    state.taste = preferredTaste || tasteForAbv(analyze().abv);
     renderAll();
     setPage('bar', true);
     return p;
@@ -4647,6 +4699,9 @@
      启动
      --------------------------------------------------------- */
   /* 不预置任何基酒——谁来用都从自己手上的那瓶开始 */
+  var storedTaste = storeGet('barmix.preferredTaste');
+  var preferredTaste = TASTES.some(function (t) { return t.id === storedTaste; }) ? storedTaste : '';
+  state.taste = preferredTaste || 'normal';
   loadHave();       /* 上次勾的"手边有什么"还在 */
   loadSrcOpen();    /* 上次是展开还是收起两张来源卡片 */
   /* toggle 事件不冒泡，所以在捕获阶段听；记的是一张卡片的开合，不是某一杯 */
@@ -5007,7 +5062,7 @@
       keep: keepHintOf(items.map(function (x) { return x.id; })),
       glass: glassOf(state.glass).name,
       abv: a.liquid ? a.abv : null,
-      dims: DIMS.map(function (x) { return clamp(a.fd[x.k] / x.ref, 0, 1); }),
+      dims: DIMS.map(function (x) { return clamp(a.servedFlavor[x.k] / x.ref, 0, 1); }),
       code: makeRecipeCode()
     };
   }

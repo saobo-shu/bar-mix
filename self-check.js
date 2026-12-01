@@ -446,7 +446,7 @@ console.log('\n--- 一致性：空杯分数 / 收藏 / 预设残留 / 分享卡 
   const a = B.analyze();
   const spec = B.share.specFromRef(mi);
   const sugarRef = B.dims[0].ref;
-  const wantSugar = Math.max(0, Math.min(1, a.fd.sugar / sugarRef));
+  const wantSugar = Math.max(0, Math.min(1, a.f.sugar * 120 / a.finalVol / sugarRef));
   const okShareAbv = Math.abs(spec.abv - a.abv) < 0.05;
   const okShareDim = spec.dims.length === 8 && Math.abs(spec.dims[0] - wantSugar) < 0.001;
   const okShareHow = spec.how.indexOf('捣') < 0 && spec.how.indexOf('苏打水') >= 0;
@@ -3231,7 +3231,7 @@ console.log('\n--- 配方码 ---');
   B.state.glass = 'rocks'; B.state.iceLevel = 'half'; B.state.method = 'stir';
   B.load([['bourbon', 45], ['lemon', 20], ['syrup', 7.5], ['angostura', 2], ['yakult', 1]]);
   const code = B.code.make();
-  const okShape = /^BM1-rocks-half-stir-bourbon\.45-lemon\.20-syrup\.7\.5-angostura\.2-yakult\.1$/.test(code);
+  const okShape = /^BM2-rocks-half-stir-bourbon\.45-lemon\.20-syrup\.7\.5-angostura\.2-yakult\.1$/.test(code);
   console.log('  ' + (okShape ? '✅' : '❌') + ' 生成的码：' + code);
   if (!okShape) bad('配方码', '码的格式不对：' + code);
 
@@ -3281,8 +3281,8 @@ console.log('\n--- 配方码 ---');
   /* 界面：点一下按钮，弹层里就是这杯的码；空杯子时提示去粘贴 */
   B.code.open();
   const shown = els['codeOut'].value;
-  console.log('  ' + (shown.indexOf('BM1-') === 0 ? '✅' : '❌') + ' 点「配方码」弹层里就有这杯的码');
-  if (shown.indexOf('BM1-') !== 0) bad('配方码', '弹层里没显示码：' + shown);
+  console.log('  ' + (shown.indexOf('BM2-') === 0 ? '✅' : '❌') + ' 点「配方码」弹层里就有这杯的码');
+  if (shown.indexOf('BM2-') !== 0) bad('配方码', '弹层里没显示码：' + shown);
   B.load([]);
   B.code.open();
   const emptyMsg = strip(els['codeMsg'].textContent || els['codeMsg'].innerHTML);
@@ -3362,7 +3362,7 @@ console.log('\n--- 分享链接 / 二维码带这杯 ---');
   const link = B.share.link(code);
   const qrText = B.share.qrTextFor(spec);
   const qr = B.share.qrMatrix(qrText);
-  const ok = /^BM1-/.test(code) && parsed.ok && link.indexOf('?r=') >= 0
+  const ok = /^BM2-/.test(code) && parsed.ok && link.indexOf('?r=') >= 0
     && qrText === link && qr && qr.count > 0;
   console.log('  ' + (ok ? '✅' : '❌') + ' 分享卡二维码带这一杯：' + link.slice(0, 72) + '…');
   if (!ok) bad('分享链接', '配方码/链接/二维码不一致：code=' + code + ' link=' + link + ' qr=' + qrText);
@@ -3374,7 +3374,7 @@ console.log('\n--- 分享链接 / 二维码带这杯 ---');
   const pi = global.__PRESETS.findIndex(function (p) { return p.name === '莫吉托'; });
   B.preset(pi);
   const cupCode = B.share.specFromCup().code;
-  const cupOk = /^BM1-/.test(cupCode) && B.code.parse(cupCode).ok;
+  const cupOk = /^BM2-/.test(cupCode) && B.code.parse(cupCode).ok;
   console.log('  ' + (cupOk ? '✅' : '❌') + ' 调酒台这杯也能生成同一套链接/二维码');
   if (!cupOk) bad('分享链接', '调酒台的杯码不可用：' + cupCode);
   B.load([]);
@@ -3994,6 +3994,59 @@ console.log('\n--- 建议对应实际材料与原生单位 ---');
     B.preset(i); check(global.__PRESETS[i].items); checked++;
   }
   console.log('  已核对甜/酸/辅料/饮料、瓶/块单位、少量辅料、无基酒场景及 ' + checked + ' 款预设');
+})();
+
+/* 同一杯在切换配方、出杯和分享时分别保留个人选择与物理状态。 */
+(function () {
+  const martini = global.__PRESETS.findIndex(p => p.name === '干马天尼');
+  fire({ taste: 'light' });
+  B.preset(martini);
+  if (B.state.taste !== 'light') bad('口味', '干马天尼覆盖了手选清淡');
+  fire({ taste: 'auto' });
+  if (B.state.taste !== 'strong') bad('口味', '跟随配方未恢复浓烈');
+
+  B.state.glass = 'coupe'; B.state.iceLevel = 'none'; B.state.method = 'build';
+  B.load([['havana3', 60], ['lime', 20], ['syrup', 15]]);
+  const built = B.analyze(), builtDims = B.share.specFromCup().dims;
+  fire({ method: 'shake' });
+  const shaken = B.analyze(), shakenDims = B.share.specFromCup().dims;
+  B.dims.forEach((d, i) => {
+    const isDiluted = ['sugar', 'acid', 'booze'].includes(d.k);
+    const want = Math.min(1, shaken.f[d.k] * 120 / (isDiluted ? shaken.finalVol : shaken.liquid) / d.ref);
+    if (Math.abs(shakenDims[i] - want) > 0.00001) bad('出杯风味', d.name + '与出杯口径不符');
+  });
+  if (shaken.abv >= built.abv || shakenDims[0] >= builtDims[0]) bad('出杯风味', '摇和后甜感或度数未降低');
+  B.load([['milk', 60], ['lemon', 20]]);
+  if (!els.stats.innerHTML.includes('pH 粗估') || /pH.{0,50}\d\.\d/.test(els.stats.innerHTML)
+      || !/少量/.test(els.advice.innerHTML + els.adviceExtra.innerHTML)) bad('酸度', '粗估或试混提示缺失');
+
+  B.preset(martini);
+  B.state.abv = { bourbon: 50 }; B.state.temps = { bourbon: 'frozen' };
+  B.state.glass = 'highball'; B.state.method = 'build'; B.state.iceLevel = 'full';
+  B.load([['bourbon', 45], ['soda', 120]]);
+  const a = B.analyze(), code = B.code.make();
+  B.state.abv.bourbon = 35; B.state.temps = { bourbon: 'room', soda: 'room' };
+  const imported = B.code.load(code);
+  const b = B.analyze();
+  if (!imported.ok || Math.abs(a.abv - b.abv) > 1e-8 || Math.abs(a.finalVol - b.finalVol) > 1e-8
+      || B.code.make() !== code) bad('配方复现', '接收者的瓶身度数或温度改变了导入结果');
+  for (const suffix of ['~a81', '~tcold~a50', '~thot', '~a0']) {
+    if (B.code.load('BM2-rocks-full-build-bourbon.45' + suffix).ok || B.code.make() !== code)
+      bad('配方复现', '错误标注改变了杯子：' + suffix);
+  }
+  B.menu.save('测试瓶身设置');
+  const savedIndex = B.menu.mine().length - 1;
+  B.preset(martini);
+  fire({ taste: 'light' });
+  fire({ mineLoad: String(savedIndex) });
+  if (B.code.make() !== code || B.state.taste !== 'light')
+    bad('我的特调', '保存再装杯后，瓶身、温度或个人口味发生改变');
+  B.clear();
+  fire({ toastUndo: '1' });
+  if (B.code.make() !== code) bad('撤销清空', '撤销后丢失该杯的瓶身设置');
+  B.code.load('BM1-highball-full-build-bourbon.45-soda.120');
+  if (Math.abs(B.analyze().alcoholMl - 45 * 0.35) > 1e-8 || B.analyze().baseTemp !== 'room')
+    bad('旧码', '新版配方的临时设置污染了自己的瓶子');
 })();
 
 console.log('\n================ 自检结果 ================');
